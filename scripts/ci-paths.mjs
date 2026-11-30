@@ -8,6 +8,9 @@
 //   node scripts/ci-paths.mjs --stdin             one path per line, for a dry run
 //   node scripts/ci-paths.mjs --full <reason>     everything, and why
 //   ... --summary <file>                          also append the report there
+//   ... --pull-request                            the change is a pull request: a job
+//                                                 with a pull_request rule in the map
+//                                                 follows that rule instead
 //
 // Prints one "<job>=true|false" line per job of the map on stdout, which is the
 // shape $GITHUB_OUTPUT takes, and a report on stderr: which groups of paths the
@@ -87,8 +90,26 @@ const changedPaths = (options) => {
   ];
 };
 
+/**
+ * Whether a job with a pull_request rule runs on a pull request: only for the groups that
+ * rule names, or for a full set asked for or forced by a diff that did not read. The full run
+ * of groups touched together does not reach it, which is the point of the rule.
+ */
+const decideForPullRequest = (rule, present, fullReason) => {
+  const hit = rule.groups.filter((group) => present.has(group));
+  return {
+    run: fullReason !== null || hit.length > 0,
+    why:
+      fullReason !== null
+        ? "полный прогон"
+        : hit.length > 0
+          ? `запрос на слияние: ${hit.join(", ")}`
+          : `запрос на слияние, не затронуто: ${rule.groups.join(", ")}`,
+  };
+};
+
 /** Which jobs run for the given groups, each with the reason in words. */
-const decide = (present, fullReason) => {
+const decide = (present, fullReason, pullRequest = false) => {
   const fullGroups = MAP.full.groups.filter((group) => present.has(group));
   const together = MAP.full.together.filter((set) => set.every((group) => present.has(group)));
   const full =
@@ -101,6 +122,10 @@ const decide = (present, fullReason) => {
 
   const decisions = new Map();
   for (const [job, rule] of Object.entries(MAP.jobs)) {
+    if (pullRequest && rule.pull_request) {
+      decisions.set(job, { ...decideForPullRequest(rule.pull_request, present, fullReason), rule });
+      continue;
+    }
     const hit = rule.groups.filter((group) => present.has(group));
     decisions.set(job, {
       run: full !== null || hit.length > 0,
@@ -150,6 +175,8 @@ const parse = (argv) => {
     const flag = argv[at];
     if (flag === "--stdin") {
       options.stdin = true;
+    } else if (flag === "--pull-request") {
+      options.pullRequest = true;
     } else if (["--diff", "--worktree", "--full", "--summary"].includes(flag) && at + 1 < argv.length) {
       options[flag.slice(2)] = argv[++at];
     } else {
@@ -182,7 +209,7 @@ const main = () => {
     byGroup.set(group, [...(byGroup.get(group) ?? []), path]);
   }
 
-  const outcome = decide(new Set(byGroup.keys()), fullReason);
+  const outcome = decide(new Set(byGroup.keys()), fullReason, options.pullRequest === true);
   const text = report(options.full ? "не читались" : source, byGroup, outcome);
 
   process.stderr.write(text);
