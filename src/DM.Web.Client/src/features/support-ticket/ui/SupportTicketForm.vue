@@ -122,7 +122,7 @@ const text = ref("");
 const contact = ref("");
 const violator = ref("");
 const violationUrl = ref("");
-const { honeypot } = useBotTrap();
+const { honeypot, sitOut, fillTime } = useBotTrap({ minFillMs: 3000 });
 
 const textError = ref("");
 const contactError = ref("");
@@ -212,6 +212,19 @@ const showRefusal = (error: BadRequestError) => {
   if (!placed) refusal.value = describeFailure(error, SERVER_ERROR);
 };
 
+/** The ticket as the server takes it, with only the fields this reason asks. */
+const ticketBody = (): Parameters<typeof ticketApi.createTicket>[0] => ({
+  subtype: chosen.value as TicketSubtype,
+  text: text.value,
+  contact: isGuest.value ? contact.value.trim() : undefined,
+  violationUrl: isComplaint
+    ? violationUrl.value.trim() || undefined
+    : undefined,
+  targetUsername: aboutPerson.value ? violator.value.trim() : undefined,
+  website: honeypot.value,
+  fillTimeMs: fillTime(),
+});
+
 const submit = async () => {
   if (!showFields.value || loading.value || rateLimit.waiting.value) return;
   refusal.value = "";
@@ -219,17 +232,10 @@ const submit = async () => {
   if (!validate()) return;
 
   loading.value = true;
+  // The server times a guest form (FillTimeFilter): a quick one waits out the rest instead of being refused.
+  if (isGuest.value) await sitOut();
   const { data, error } = await ticketApi.createTicket(
-    {
-      subtype: chosen.value as TicketSubtype,
-      text: text.value,
-      contact: isGuest.value ? contact.value.trim() : undefined,
-      violationUrl: isComplaint
-        ? violationUrl.value.trim() || undefined
-        : undefined,
-      targetUsername: aboutPerson.value ? violator.value.trim() : undefined,
-      website: honeypot.value,
-    },
+    ticketBody(),
     OWNS_REFUSAL,
   );
   loading.value = false;

@@ -236,6 +236,8 @@ internal class Startup(IConfiguration configuration, IWebHostEnvironment environ
                 config.Filters.Add<SortVocabularyFilter>();
                 // The trap field of the forms open to guests (IHoneypotForm).
                 config.Filters.Add<HoneypotFilter>();
+                // The least fill time of the same forms, for guests (ITimedForm).
+                config.Filters.Add<FillTimeFilter>();
             })
             .AddJsonOptions(config => config.Setup(httpContextAccessor, bbParserProvider));
 

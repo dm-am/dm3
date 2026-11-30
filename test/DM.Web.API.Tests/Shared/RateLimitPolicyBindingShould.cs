@@ -54,6 +54,7 @@ public class RateLimitPolicyBindingShould
         ["Game.Games.GameController.PostResetRecruitmentDate"] = RateLimitPolicies.Default,
         ["Game.Games.GameController.PutGameAttributeSchema"] = RateLimitPolicies.Default,
         ["Game.Notepads.GameNotepadController"] = RateLimitPolicies.Default,
+        // A guest is held to the hourly budget of GuestFormLimitAttribute besides.
         ["General.Tickets.TicketIntakeController.CreateTicketIntake"] = RateLimitPolicies.Auth,
         // The guest writes in his ticket by the token alone, so the budget is the
         // address budget of the tracking page, shared with reading it.

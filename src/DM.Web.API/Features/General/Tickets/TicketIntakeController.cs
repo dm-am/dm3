@@ -42,7 +42,11 @@ public class TicketIntakeController : ControllerBase
     /// Anonymous submissions are allowed; authenticated authors are recorded
     /// automatically, guests must leave a contact email and receive a tracking
     /// token in the response so they can follow up without an account.
-    /// Protected by a honeypot field and rate limiting.
+    /// A guest's form is refused when its hidden field is filled or when it was
+    /// sent less than three seconds after it went on screen (fillTimeMs), and a
+    /// guest files five tickets an hour from one address and five for one address
+    /// of mail, counting only the tickets filed. A signed-in author is held to the
+    /// per-minute address budget alone.
     /// </remarks>
     /// <param name="request">Ticket creation request</param>
     /// <response code="201">Ticket created (with the guest tracking token when applicable)</response>
@@ -50,6 +54,7 @@ public class TicketIntakeController : ControllerBase
     /// <response code="429">Too many requests. Try again later.</response>
     [HttpPost(Name = nameof(CreateTicketIntake))]
     [EnableRateLimiting(RateLimitPolicies.Auth)]
+    [GuestFormLimit]
     [ProducesResponseType(typeof(CreateTicketIntakeResponse), StatusCodes.Status201Created)]
     [CreatedWithoutLocation]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]

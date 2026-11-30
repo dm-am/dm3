@@ -78,6 +78,13 @@ describe("useBotTrap", () => {
     expect(wait.over).toBe(true);
   });
 
+  it("tells how long the form has been on screen, which the server reads", () => {
+    const trap = trapOf(0);
+    vi.advanceTimersByTime(4200);
+
+    expect(trap.fillTime()).toBe(4200);
+  });
+
   it("takes what a bot types into the hidden field, which no person reaches", async () => {
     const { form, honeypot } = trapOf(0);
     const field = form.get('input[name="website"]');

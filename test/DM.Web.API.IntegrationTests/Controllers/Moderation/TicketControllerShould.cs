@@ -391,7 +391,8 @@ public class TicketControllerShould : IntegrationTestBase
             {
                 subtype,
                 text = "Не могу войти",
-                contact = "guest@example.com"
+                contact = "guest@example.com",
+                fillTimeMs = 15000
             })
         };
         return await Filed(post);

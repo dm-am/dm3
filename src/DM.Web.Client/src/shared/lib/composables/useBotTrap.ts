@@ -1,7 +1,8 @@
 /**
  * The bot trap of a guest form: a field a person never fills (HoneypotField),
  * sent as `website`, and a least time that is sat out rather than refused,
- * since a password manager submits faster than a person.
+ * since a password manager submits faster than a person. A form the server
+ * times also sends how long it stood on screen (fillTime).
  */
 import { onMounted, ref } from "vue";
 
@@ -23,5 +24,8 @@ export function useBotTrap(options: { minFillMs?: number } = {}) {
     if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
   };
 
-  return { honeypot, sitOut };
+  /** Milliseconds since the form went on screen. */
+  const fillTime = (): number => Date.now() - loadedAt;
+
+  return { honeypot, sitOut, fillTime };
 }

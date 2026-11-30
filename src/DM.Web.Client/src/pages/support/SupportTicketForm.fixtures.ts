@@ -41,10 +41,22 @@ export const signIn = (username = "Reader") =>
 
 export type Page = typeof SupportPage;
 
+// The clock runs on, only ahead of the real one by what a spec says has passed:
+// a guest form waits out its least fill time on a real timer (useBotTrap).
+const realNow = Date.now.bind(Date);
+let ahead = 0;
+
+/** As if the reader had spent this long over the form. */
+export const passTime = (ms: number) => {
+  ahead += ms;
+};
+
 /** A page opened at its address, on a reason as a link that knows it opens it. */
 export const openOn = async (Page: Page, subtype?: string) => {
   const own = Page === ComplaintPage ? "/complaint" : "/support";
   const address = subtype ? `${own}?subtype=${subtype}` : own;
+  ahead = 0;
+  vi.spyOn(Date, "now").mockImplementation(() => realNow() + ahead);
   // Windows draw in place, where the page text is read.
   return (await mountPage(Page, address, { routes, stubs: { Teleport: true } }))
     .wrapper;
@@ -65,6 +77,12 @@ export const fillAndSend = async (
     await wrapper.find("#contact").setValue("reader@example.com");
   }
   await write(wrapper, text);
+  await send(wrapper);
+};
+
+/** Press the button as a person does, past the least time a guest form takes. */
+export const send = async (wrapper: VueWrapper) => {
+  passTime(10_000);
   await wrapper.find("form").trigger("submit");
   await flushPromises();
 };
