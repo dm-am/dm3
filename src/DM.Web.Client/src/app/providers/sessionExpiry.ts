@@ -13,7 +13,7 @@ export function endExpiredSession(): void {
   closeOpenWindows();
 
   // Drops the persisted copy too; its storage event logs the other tabs out.
-  useAuthStore().updateUser(null);
+  useAuthStore().expire();
 
   // Fires on any 401, so only a protected page is left, the way the guard
   // leaves it.

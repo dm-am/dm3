@@ -15,27 +15,35 @@ import type { User } from "@/shared/api/models/common/user";
 import { ref, computed, onScopeDispose } from "vue";
 import { useUiStore } from "./ui";
 
-export const useAuthStore = defineStore("auth", () => {
-  const userKey = "user";
+const userKey = "user";
 
-  // Initialize user from localStorage immediately when creating the store
-  // This allows components to react instantly without waiting for API.
-  // A corrupted value (manual edit, partial write, schema drift) must not crash
-  // app startup — clear the bad key and start as a guest.
-  function readStoredUser(): User | null {
-    const stored = localStorage.getItem(userKey);
-    if (!stored) return null;
-    try {
-      return JSON.parse(stored) as User;
-    } catch {
-      localStorage.removeItem(userKey);
-      return null;
-    }
+// Initialize user from localStorage immediately when creating the store
+// This allows components to react instantly without waiting for API.
+// A corrupted value (manual edit, partial write, schema drift) must not crash
+// app startup — clear the bad key and start as a guest.
+function readStoredUser(): User | null {
+  const stored = localStorage.getItem(userKey);
+  if (!stored) return null;
+  try {
+    return JSON.parse(stored) as User;
+  } catch {
+    localStorage.removeItem(userKey);
+    return null;
   }
+}
 
+export const useAuthStore = defineStore("auth", () => {
   const user = ref<User | null>(readStoredUser());
 
+  /**
+   * The session ended without a sign-out of this tab: it expired, or another
+   * tab signed out. A form left after that keeps nothing by asking.
+   */
+  const sessionLost = ref(false);
+
+  /** The viewer's own sign-in or sign-out, and every refresh of the viewer. */
   function updateUser(newUser: User | null) {
+    sessionLost.value = false;
     user.value = newUser;
     if (newUser === null) localStorage.removeItem(userKey);
     else localStorage.setItem(userKey, JSON.stringify(newUser));
@@ -52,12 +60,20 @@ export const useAuthStore = defineStore("auth", () => {
 
   const isAuthenticated = computed(() => user.value !== null);
 
+  /** Drops the viewer whose session the server no longer knows. */
+  function expire() {
+    updateUser(null);
+    sessionLost.value = true;
+  }
+
   // Sync logout across browser tabs via localStorage events
   if (typeof window !== "undefined") {
     const onStorage = (e: StorageEvent) => {
       if (e.key === userKey && !e.newValue) {
+        if (user.value) sessionLost.value = true;
         user.value = null;
       } else if (e.key === userKey && e.newValue) {
+        sessionLost.value = false;
         try {
           user.value = JSON.parse(e.newValue);
           useUiStore().adoptAccountTheme(user.value?.settings?.theme);
@@ -79,6 +95,8 @@ export const useAuthStore = defineStore("auth", () => {
   return {
     user,
     isAuthenticated,
+    sessionLost,
     updateUser,
+    expire,
   };
 });

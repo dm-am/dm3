@@ -2,6 +2,7 @@
 // The browser's own question for a closed or reloaded tab allows no custom text, so none is written.
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
+import { useAuthStore } from "@/shared/stores";
 import ConfirmDialog from "../ConfirmDialog/ConfirmDialog.vue";
 
 const props = defineProps<{
@@ -9,11 +10,16 @@ const props = defineProps<{
   dirty: boolean;
 }>();
 
+const auth = useAuthStore();
 const show = ref(false);
 let decide: ((leave: boolean) => void) | null = null;
 
+// Once the session has ended without the writer's own sign-out the form cannot
+// be sent, so the question keeps nothing and only stands between the writer and
+// the sign-in. Drafts are kept by the editor as on any leave. The writer's own
+// sign-out still asks: it is a leave they chose.
 onBeforeRouteLeave(() => {
-  if (!props.dirty) return true;
+  if (!props.dirty || auth.sessionLost) return true;
   show.value = true;
   return new Promise<boolean>((resolve) => {
     decide = resolve;

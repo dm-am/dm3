@@ -66,6 +66,16 @@ describe("endExpiredSession", () => {
     expect(localStorage.getItem("user")).toBeNull();
   });
 
+  it("marks the session as ended without the viewer's own sign-out", () => {
+    // What UnsavedChangesGuard reads to let the way to sign-in go unasked.
+    currentRoute.value = { meta: {}, fullPath: "/forum/flood/12" };
+    const auth = signedIn();
+
+    endExpiredSession();
+
+    expect(auth.sessionLost).toBe(true);
+  });
+
   it("leaves a reader of a public page exactly where they were", () => {
     // Any 401 from any request lands here, including a background one. Moving
     // the reader took whatever they had typed in a field without a draft-key.

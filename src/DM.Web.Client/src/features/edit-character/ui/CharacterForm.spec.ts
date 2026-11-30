@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
+import { createPinia, setActivePinia } from "pinia";
 import { VALUE_UNAVAILABLE } from "@/shared/lib/constants/copy";
 import { CHARACTER_NAME_MAX_LENGTH } from "@/shared/lib/constants/game";
 import CharacterForm from "./CharacterForm.vue";
@@ -31,6 +32,8 @@ vi.mock("@/shared/ui/BBCodeEditor", async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The form mounts UnsavedChangesGuard, which reads the session from the store.
+  setActivePinia(createPinia());
 });
 
 afterEach(() => {
