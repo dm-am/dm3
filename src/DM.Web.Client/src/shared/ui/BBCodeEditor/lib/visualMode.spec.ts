@@ -45,7 +45,9 @@ import { asBothSidesRead } from "@/shared/lib/testing/markupCorpus";
 import { readers } from "@/shared/lib/testing/postReaders";
 import {
   createEditorExtensions,
+  EDITOR_CORE_OPTIONS,
   EDITOR_PARSE_OPTIONS,
+  visualEditorProps,
 } from "./editorExtensions";
 
 // The surfaces of content. The hint, the description of a game tag, has no
@@ -297,5 +299,97 @@ describe("generated texts through the visual mode", () => {
       }),
       markupRuns("visual mode, readers", 250),
     );
+  });
+});
+
+describe("copy and paste within the visual mode", () => {
+  /**
+   * The editor the page builds, with its clipboard options and its paste
+   * cleanup (EDITOR_CORE_OPTIONS, visualEditorProps), showing the text.
+   */
+  function showing(text: string): Editor {
+    const editor = new Editor({
+      extensions: createEditorExtensions(),
+      coreExtensionOptions: EDITOR_CORE_OPTIONS,
+      editorProps: visualEditorProps({
+        submit: () => undefined,
+        spoilerOffered: () => true,
+        toggleSpoiler: () => undefined,
+      }),
+      content: "",
+    });
+    editors.push(editor);
+    editor.commands.setContent(bbcodeToHtml(text, { context: "common" }), {
+      emitUpdate: false,
+      parseOptions: EDITOR_PARSE_OPTIONS,
+    });
+    return editor;
+  }
+
+  // jsdom has no ClipboardEvent; the paste reads only the HTML given here.
+  const pasteEvent = () => new Event("paste") as ClipboardEvent;
+
+  // The HTML the editor puts on the clipboard comes back the way Chrome on
+  // Windows hands it over, inside the fragment of the clipboard's HTML.
+  const asTheClipboardGivesIt = (html: string) =>
+    `<html>\r\n<body>\r\n<!--StartFragment-->${html}<!--EndFragment-->\r\n</body>\r\n</html>`;
+
+  // A blank line is an empty paragraph of the visual mode; the copy of "one",
+  // a blank line and "two", selected from the first letter to the last,
+  // pasted back keeps it between the two.
+  it.each([
+    ["into an empty editor", "", "one\n\ntwo"],
+    ["after a line", "x", "xone\n\ntwo"],
+  ])(
+    'keeps the blank line between "one" and "two" pasted %s',
+    (_where, into, written) => {
+      const source = showing("one\n\ntwo");
+      source.commands.setTextSelection({
+        from: 1,
+        to: source.state.doc.content.size - 1,
+      });
+      const { dom } = source.view.serializeForClipboard(
+        source.state.selection.content(),
+      );
+
+      const target = showing(into);
+      target.commands.focus("end");
+      target.view.pasteHTML(asTheClipboardGivesIt(dom.innerHTML), pasteEvent());
+
+      expect(htmlToBbcode(target.getHTML())).toBe(written);
+    },
+  );
+
+  // A line and the blank line under it, selected down to the end of the blank
+  // line, just before a quote: past the blank line the selection would take
+  // the quote in. Pasted before "two", the blank line stays between them.
+  // The copy ended open on the empty paragraph, and the paste joined it with
+  // "two", so the author got "one", a single line break, "two".
+  it("keeps the blank line of a line copied with the blank line before a quote", () => {
+    const source = showing("one\n\n[quote]q[/quote]");
+    // "one" is 1..4, the blank line's paragraph holds position 6.
+    source.commands.setTextSelection({ from: 1, to: 6 });
+    const { dom } = source.view.serializeForClipboard(
+      source.state.selection.content(),
+    );
+
+    const target = showing("two");
+    target.commands.focus("start");
+    target.view.pasteHTML(asTheClipboardGivesIt(dom.innerHTML), pasteEvent());
+
+    expect(htmlToBbcode(target.getHTML())).toBe("one\n\ntwo");
+  });
+
+  // Text from outside the editor ends where it ends: a pasted "one" and an
+  // open empty paragraph after it still join the line at the caret.
+  it("leaves a paste from outside the editor as it was", () => {
+    const target = showing("two");
+    target.commands.focus("start");
+    target.view.pasteHTML(
+      asTheClipboardGivesIt("<p>one</p><p></p>"),
+      pasteEvent(),
+    );
+
+    expect(htmlToBbcode(target.getHTML())).toBe("one\ntwo");
   });
 });

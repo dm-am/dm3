@@ -48,20 +48,51 @@ export interface EditorTarget {
   restoreDraft(): void;
 }
 
+/**
+ * Text over a range of the field, put in as typing puts it: the browser's
+ * insertText writes it into the field's undo history, so Ctrl+Z takes back
+ * this piece alone. The input event of that command is held at the field, so
+ * the text is handed on here as it was before, not through onBbcodeInput,
+ * and the field keeps its height until the author types. Where the browser
+ * does not run the command, the text is set on the field, which leaves no
+ * history. The selection is set again after the render.
+ */
+function typeIntoField(
+  target: EditorTarget,
+  textarea: HTMLTextAreaElement,
+  range: readonly [start: number, end: number],
+  text: string,
+  selection: readonly [start: number, end: number],
+) {
+  textarea.focus();
+  textarea.setSelectionRange(range[0], range[1]);
+  const hold = (event: Event) => event.stopImmediatePropagation();
+  textarea.addEventListener("input", hold, { capture: true });
+  let typed: boolean;
+  try {
+    typed = document.execCommand?.("insertText", false, text) ?? false;
+  } finally {
+    textarea.removeEventListener("input", hold, { capture: true });
+  }
+  target.source.value = typed
+    ? textarea.value
+    : target.source.value.substring(0, range[0]) +
+      text +
+      target.source.value.substring(range[1]);
+  target.changed(target.source.value);
+  nextTick(() => {
+    textarea.focus();
+    textarea.setSelectionRange(selection[0], selection[1]);
+  });
+}
+
 /** Put a piece of BBCode at the caret of the BBCode mode. */
 export function insertAtCaret(target: EditorTarget, piece: string) {
   const textarea = target.field.value;
   if (!textarea) return;
   const pos = textarea.selectionStart;
-  target.source.value =
-    target.source.value.substring(0, pos) +
-    piece +
-    target.source.value.substring(pos);
-  target.changed(target.source.value);
-  nextTick(() => {
-    textarea.focus();
-    textarea.setSelectionRange(pos + piece.length, pos + piece.length);
-  });
+  const after = pos + piece.length;
+  typeIntoField(target, textarea, [pos, pos], piece, [after, after]);
 }
 
 /** Put a tag around the selection of the BBCode mode, keeping it selected. */
@@ -76,21 +107,12 @@ export function wrapSelection(
   const start = textarea.selectionStart;
   const end = textarea.selectionEnd;
   const selected = target.source.value.substring(start, end);
-  const newText = before + selected + after;
+  const inner = start + before.length;
 
-  target.source.value =
-    target.source.value.substring(0, start) +
-    newText +
-    target.source.value.substring(end);
-  target.changed(target.source.value);
-
-  nextTick(() => {
-    textarea.focus();
-    textarea.setSelectionRange(
-      start + before.length,
-      start + before.length + selected.length,
-    );
-  });
+  typeIntoField(target, textarea, [start, end], before + selected + after, [
+    inner,
+    inner + selected.length,
+  ]);
 }
 
 /** The field as tall as its text, and the box around it with it. */
