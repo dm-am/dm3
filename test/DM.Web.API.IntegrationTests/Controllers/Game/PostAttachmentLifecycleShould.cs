@@ -194,4 +194,29 @@ public class PostAttachmentLifecycleShould : IntegrationTestBase
         upload.DeletedUtc.Should().NotBeNull();
         upload.DeletedByUserId.Should().Be(Master.UserId);
     }
+
+    // An old link to a file of a deleted game must not reveal what the game hid, to its master and
+    // to a guest alike.
+    [Fact]
+    public async Task StopServingTheFilesOfADeletedGame()
+    {
+        var (gameId, _, uploadId) = await SeedAsync(Guid.NewGuid().ToString("N")[..10]);
+        InMemoryObjectStorage.Seed($"posts/{uploadId:N}.png", [0x89, 0x50, 0x4E, 0x47], "image/png");
+        var address = $"/v1/uploads/{uploadId:D}/content";
+
+        var masterBefore = await Client.SendAsync(CreateAuthenticatedRequest(HttpMethod.Get, address, Master));
+        masterBefore.StatusCode.Should().Be(HttpStatusCode.OK, "the file is served while the game lives");
+        var guestBefore = await Client.SendAsync(new HttpRequestMessage(HttpMethod.Get, address));
+        guestBefore.StatusCode.Should().Be(HttpStatusCode.OK, "the file is served while the game lives");
+
+        var deleted = await Client.SendAsync(
+            CreateAuthenticatedRequest(HttpMethod.Delete, $"/v1/games/{gameId:D}", Master));
+        deleted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var master = await Client.SendAsync(CreateAuthenticatedRequest(HttpMethod.Get, address, Master));
+        master.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var guest = await Client.SendAsync(new HttpRequestMessage(HttpMethod.Get, address));
+        guest.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }
