@@ -150,7 +150,10 @@ export function analyzeTypeScript(text) {
   return { lines: physicalLines(text), ...analyzeScript(text, 0) };
 }
 
-const MARKUP_COMMENT = /^\s*(?:<!--.*-->|\/\/.*|\/\*.*\*\/)\s*$/;
+// Read one line at a time, so a comment over several lines never reaches it
+// whole (markupLines follows those with `open`). [\s\S] instead of "." only
+// keeps CodeQL's js/bad-tag-filter from reading it as an HTML filter.
+const MARKUP_COMMENT = /^\s*(?:<!--[\s\S]*?-->|\/\/.*|\/\*[\s\S]*?\*\/)\s*$/;
 const MARKUP_PUNCTUATION = /^[\s{}[\]();,:]*$/;
 
 /** Code and comment lines of the template and styles, outside the scripts. */

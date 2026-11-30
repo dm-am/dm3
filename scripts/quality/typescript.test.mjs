@@ -75,6 +75,23 @@ test("hashes a different literal kind differently, and skips bodies under two st
   assert.deepEqual(analyzeTypeScript(short).candidates, []);
 });
 
+test("counts every line of a markup comment that spans several lines", () => {
+  const source = [
+    "<template>",
+    "  <!--",
+    "    note",
+    "  -->",
+    "  <p>a</p>",
+    "</template>",
+  ].join("\n");
+  const facts = analyzeVue(source);
+  assert.equal(facts.comments, 3);
+  assert.deepEqual(
+    [...facts.code].sort((a, b) => a - b),
+    [1, 5, 6],
+  );
+});
+
 test("reads the script of a Vue file at its own lines and the rest as lines of markup", () => {
   const source = [
     "<template>",
