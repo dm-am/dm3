@@ -6,7 +6,7 @@
 
 ## Как читать колонку "Кто зовет"
 
-- CI: джоба workflow [dotnet.yml](../.github/workflows/dotnet.yml) или [security.yml](../.github/workflows/security.yml), названа по имени джобы.
+- CI: джоба workflow [dotnet.yml](../.github/workflows/dotnet.yml), [security.yml](../.github/workflows/security.yml) или [quality-score.yml](../.github/workflows/quality-score.yml), названа по имени джобы.
 - `gates.sh` и хук `pre-push`: те же гейты, что в CI, на машине разработчика ([TESTING.md](../docs/guides/TESTING.md#хук-перед-пушем)). Часть шагов идет только с `DM_GATES_FULL=1`.
 - `dm.ps1` и `dm.sh`: управляющие скрипты локального стенда ([LOCAL_SETUP.md](../docs/guides/LOCAL_SETUP.md#команды)).
 - compose: docker compose запускает файл или монтирует его в контейнер.
@@ -72,10 +72,29 @@
 | [docs/lib/frames.mjs](docs/lib/frames.mjs) | Читает состояния стенда кадров (`visual/states.ts`) и роли (`visual/roles.ts`) | `build-status.mjs` | шапка файла |
 | [docs/lib/matcher.mjs](docs/lib/matcher.mjs) | По адресу находит маршрут, который его открывает: шаблон vue-router превращается в регулярное выражение, при споре выигрывает маршрут с большим числом статичных сегментов | `build-status.mjs` | шапка файла |
 | [docs/lib/render.mjs](docs/lib/render.mjs) | Пишет сам документ: только факты, без даты, коммита и числа тестов | `build-status.mjs` | шапка файла |
-| [docs/lib/repo.mjs](docs/lib/repo.mjs) | Где лежит дерево, как оно обходится и читается, откуда берется компилятор. Обходы отсортированы, пути с прямыми слэшами | `build-status.mjs` и модули `lib/` | шапка файла |
+| [docs/lib/repo.mjs](docs/lib/repo.mjs) | Где лежит дерево, как оно обходится и читается, откуда берется компилятор. Обходы отсортированы, пути с прямыми слэшами | `build-status.mjs` и модули `lib/`, `quality/lib/typescript.mjs` | шапка файла |
 | [docs/lib/router.mjs](docs/lib/router.mjs) | Читает таблицу маршрутов клиента: записи, дочерние сведены в полные пути, meta в том виде, в каком страница ее получает | `build-status.mjs` | шапка файла |
 | [docs/lib/sections.mjs](docs/lib/sections.mjs) | Таблица разделов сайта по первому сегменту пути, единственная написанная руками часть документа | `docs/lib/render.mjs` | шапка файла |
 | [docs/lib/source.mjs](docs/lib/source.mjs) | Чтение исходников TypeScript: синтаксическое дерево от компилятора и разбор путей из шаблонов, констант и стрелочных функций | `docs/lib/frames.mjs`, `docs/lib/router.mjs`, `docs/lib/endpoints.mjs` | шапка файла |
+
+## Счет качества
+
+`quality/score.mjs` считает по дереву или коммиту повторы, длинные файлы и функции, комментарии, новые файлы вне кода, объем строк и запутанность с числом функций для .ts, .vue и C#. Формулы взяты из scb-check, чекера SlopCodeBench, источник назван в шапке `quality/lib/measures.mjs`. На каждом слиянии в dev workflow [quality-score.yml](../.github/workflows/quality-score.yml) дописывает счет строкой в `series.jsonl` ветки metrics и перерисовывает там `chart.svg`. Тесты гоняет `node --test "scripts/quality/*.test.mjs"`.
+
+| Файл | Что делает | Кто зовет | Подробнее |
+|------|-----------|-----------|-----------|
+| [quality/score.mjs](quality/score.mjs) | Печатает счет качества одним JSON: без аргумента рабочего дерева на диске, с ревизией коммита | CI (джоба score), человек | шапка файла |
+| [quality/series.mjs](quality/series.mjs) | Дописывает счета в ряд `series.jsonl` (повторный счет коммита заменяет его строку) и рисует `chart.svg`, по панели на меру. С `--unscored` называет слияния dev после последней строки ряда, их считает следующий прогон, если GitHub отменил ждавший | CI (джобы score и publish) | шапка файла |
+| [quality/lib/measures.mjs](quality/lib/measures.mjs) | Формулы мер по фактам файлов: доля повторов, запутанность, длинное по пределам `sizeRatchet.js` | `quality/score.mjs` | шапка файла |
+| [quality/lib/typescript.mjs](quality/lib/typescript.mjs) | Функции, сложность, строки кода и кандидаты в повторы в .ts и в скриптах .vue, по компилятору TypeScript клиента | `quality/score.mjs` | шапка файла |
+| [quality/lib/csharp.mjs](quality/lib/csharp.mjs) | То же для C# по токенам лексера сравнения кода | `quality/score.mjs` | шапка файла |
+| [quality/lib/lines.mjs](quality/lib/lines.mjs) | Строки кода и строки комментариев по токенам, как их считает scb-check | `quality/lib/typescript.mjs`, `quality/lib/csharp.mjs` | шапка файла |
+| [quality/lib/tree.mjs](quality/lib/tree.mjs) | Файлы кода коммита или диска через git и пути, которые коммит добавил | `quality/score.mjs` | шапка файла |
+| [quality/score.test.mjs](quality/score.test.mjs) | Тест счета целого дерева на временном репозитории: коммит, диск, новые файлы вне кода | CI (джоба score) | шапка файла |
+| [quality/measures.test.mjs](quality/measures.test.mjs) | Тест формул на фактах, записанных руками | CI (джоба score) | шапка файла |
+| [quality/typescript.test.mjs](quality/typescript.test.mjs) | Тест чтения TypeScript и Vue на примерах с известной сложностью | CI (джоба score) | шапка файла |
+| [quality/csharp.test.mjs](quality/csharp.test.mjs) | Тест чтения C# на примерах с известной сложностью | CI (джоба score) | шапка файла |
+| [quality/series.test.mjs](quality/series.test.mjs) | Тест ряда и графика: строка на коммит, панель на меру, слияния после последней строки ряда | CI (джоба score) | шапка файла |
 
 ## Стенд кадров и снимок ответов API
 
@@ -134,8 +153,8 @@
 | [visual/compare/vite-build.mjs](visual/compare/vite-build.mjs) | Одна сборка материализованного дерева клиента в дочернем процессе, чтобы состояние прежней сборки не перешло в эту | `visual/compare/build.mjs` | шапка файла |
 | [visual/compare/git.mjs](visual/compare/git.mjs) | Читает репозиторий на ревизии или как он лежит на диске, не трогая индекс, рабочее дерево и stash | `visual/compare-code.mjs`, `visual/compare-css.mjs` | шапка файла |
 | [visual/compare/tokens.mjs](visual/compare/tokens.mjs) | Исходник как последовательность токенов без комментариев. Комментарии, которые читает инструмент (`#__PURE__`, директивы eslint и TypeScript), остаются кодом | `visual/compare-code.mjs` | шапка файла |
-| [visual/compare/csharp.mjs](visual/compare/csharp.mjs) | C# как токены без комментариев. Лексер отказывается от символа, для которого нет правила, а не угадывает | `visual/compare/tokens.mjs`, `visual/compare-code.mjs` | шапка файла |
-| [visual/compare/lexing.mjs](visual/compare/lexing.mjs) | Общее для лексеров: список токенов, ошибка остановки, сравнение двух списков | `visual/compare/tokens.mjs`, `visual/compare/csharp.mjs` | шапка файла |
+| [visual/compare/csharp.mjs](visual/compare/csharp.mjs) | C# как токены без комментариев. Лексер отказывается от символа, для которого нет правила, а не угадывает | `visual/compare/tokens.mjs`, `visual/compare-code.mjs`, `quality/lib/csharp.mjs` | шапка файла |
+| [visual/compare/lexing.mjs](visual/compare/lexing.mjs) | Общее для лексеров: список токенов, ошибка остановки, сравнение двух списков | `visual/compare/tokens.mjs`, `visual/compare/csharp.mjs`, `quality/lib/tree.mjs` | шапка файла |
 
 ## Серверные скрипты
 
