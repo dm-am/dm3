@@ -1,0 +1,115 @@
+name: Quality Score
+
+# The quality score of every merge into dev, appended to a series on the metrics branch with a
+# chart over time, so the growth of repeats, long code and tangled functions between two
+# clean-ups shows as a number. A workflow of its own rather than a job of the build: the
+# release reads the run of dotnet.yml alone (scripts/release/release.sh), so a red score
+# holds nothing back, and dev is never written to.
+on:
+  push:
+    branches: [ dev ]
+
+permissions:
+  contents: read
+
+# One run in progress at a time, so two never race for the metrics branch. GitHub keeps at most
+# one more run pending in the group and cancels it when a newer one queues, so a run scores
+# every merge after the last row of the series, not only its own.
+concurrency:
+  group: quality-score
+  cancel-in-progress: false
+
+# The runner image is pinned as in the other workflows; timeout-minutes is far above the real
+# time on purpose. The token that can push is given only to the publish job, which installs
+# no packages and runs no code of the repository but series.mjs, which imports node builtins
+# alone; the score job runs npm ci, the compilers and the tests with the read token.
+jobs:
+  score:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    outputs:
+      scored: ${{ steps.score.outputs.scored }}
+    steps:
+    # The whole history: the score names the files a merge added against its parent, and the
+    # merges the series misses are read from the first-parent chain of dev.
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    # The score parses with the TypeScript and the Vue compiler the client installs.
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24.22.2'
+        cache: 'npm'
+        cache-dependency-path: src/DM.Web.Client/package-lock.json
+    - name: Install client packages
+      run: npm ci
+      working-directory: src/DM.Web.Client
+    # Named one by one, so that each test file has a caller (scriptCallers.spec.ts).
+    - name: Test the score
+      run: >-
+        node --test
+        scripts/quality/typescript.test.mjs
+        scripts/quality/csharp.test.mjs
+        scripts/quality/measures.test.mjs
+        scripts/quality/score.test.mjs
+        scripts/quality/series.test.mjs
+    # The last 20 merges are the window: an empty series, or one whose last row is older,
+    # gets the pushed merge alone. A rerun of a run whose merge is the last row scores nothing.
+    - name: Score the merges the series misses
+      id: score
+      run: |
+        series="$RUNNER_TEMP/series.jsonl"
+        if git fetch origin metrics; then
+          git show FETCH_HEAD:series.jsonl > "$series"
+        fi
+        chain=$(git rev-list --first-parent --reverse --max-count=20 "$GITHUB_SHA")
+        mkdir -p "$RUNNER_TEMP/scores"
+        n=0
+        for commit in $(node scripts/quality/series.mjs --unscored "$series" $chain); do
+          n=$((n + 1))
+          node scripts/quality/score.mjs "$commit" > "$RUNNER_TEMP/scores/$(printf %03d "$n").json"
+        done
+        if [ "$n" -gt 0 ]; then echo "scored=true" >> "$GITHUB_OUTPUT"; fi
+    - uses: actions/upload-artifact@v7
+      if: steps.score.outputs.scored == 'true'
+      with:
+        name: quality-scores
+        path: ${{ runner.temp }}/scores/
+        if-no-files-found: error
+
+  publish:
+    needs: [score]
+    if: needs.score.outputs.scored == 'true'
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24.22.2'
+    - uses: actions/download-artifact@v8
+      with:
+        name: quality-scores
+        path: ${{ runner.temp }}/scores
+    # The branch holds the series and the chart only, with no history of the code; the first
+    # run starts it. The scores are named in merge order, so the glob appends them in it.
+    - name: Append to the series on the metrics branch
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        metrics="$RUNNER_TEMP/metrics"
+        if git fetch --depth 1 origin metrics; then
+          git worktree add -B metrics "$metrics" FETCH_HEAD
+        else
+          git worktree add --orphan -b metrics "$metrics"
+        fi
+        node scripts/quality/series.mjs "$RUNNER_TEMP"/scores/*.json "$metrics"
+        cd "$metrics"
+        git add series.jsonl chart.svg
+        # A rerun that measured the same leaves nothing to commit.
+        if ! git diff --cached --quiet; then
+          git commit -m "quality score up to ${GITHUB_SHA::10}"
+          git push origin metrics
+        fi
