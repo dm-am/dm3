@@ -368,4 +368,128 @@ describe("insertions", () => {
       expect(lastValue(wrapper)).toBe("текст");
     });
   });
+
+  /**
+   * A tag written into the BBCode field goes in as typing does, through the
+   * browser's own insertText, so it lands in the field's undo history and
+   * Ctrl+Z takes back the tag alone. Text set on the field from script leaves
+   * no history, and Ctrl+Z then emptied the field. jsdom has no execCommand:
+   * the stub does what a browser does, puts the text over the selection and
+   * tells the field with an input event.
+   */
+  describe("The undo history of the BBCode mode", () => {
+    const typed: string[] = [];
+
+    beforeEach(() => {
+      typed.length = 0;
+      document.execCommand = vi.fn(
+        (command: string, _ui?: boolean, text?: string) => {
+          const field = document.activeElement;
+          if (
+            command !== "insertText" ||
+            !(field instanceof HTMLTextAreaElement)
+          )
+            return false;
+          typed.push(text ?? "");
+          field.setRangeText(
+            text ?? "",
+            field.selectionStart,
+            field.selectionEnd,
+            "end",
+          );
+          field.dispatchEvent(
+            new InputEvent("input", { bubbles: true, inputType: "insertText" }),
+          );
+          return true;
+        },
+      );
+    });
+
+    afterEach(() => {
+      delete (document as Partial<Document>).execCommand;
+    });
+
+    const inBbcodeMode = async (text: string) => {
+      const wrapper = mount(BBCodeEditor, {
+        attachTo: document.body,
+        props: { modelValue: text },
+      });
+      await flushPromises();
+      await wrapper.findAll(".mode-tab")[0].trigger("click");
+      await nextTick();
+      return wrapper;
+    };
+
+    const press = async (wrapper: ReturnType<typeof mount>, label: string) => {
+      await wrapper
+        .findAll(".tag-btn")
+        .find((btn) => btn.attributes("aria-label") === label)!
+        .trigger("click");
+      await flushPromises();
+      await nextTick();
+    };
+
+    it("wraps the selection as typing, keeping the selection inside the tag", async () => {
+      const wrapper = await inBbcodeMode("test text");
+      const field = wrapper.get(".bbcode-textarea")
+        .element as HTMLTextAreaElement;
+      field.setSelectionRange(0, 4);
+
+      await press(wrapper, "Жирный");
+
+      expect(typed).toEqual(["[b]test[/b]"]);
+      expect(field.value).toBe("[b]test[/b] text");
+      expect([field.selectionStart, field.selectionEnd]).toEqual([3, 7]);
+      const emitted = wrapper.emitted("update:modelValue")!;
+      expect(emitted[emitted.length - 1][0]).toBe("[b]test[/b] text");
+    });
+
+    it("puts a piece at the caret as typing, the caret after it", async () => {
+      const wrapper = await inBbcodeMode("ab");
+      const field = wrapper.get(".bbcode-textarea")
+        .element as HTMLTextAreaElement;
+      field.setSelectionRange(1, 1);
+
+      await press(wrapper, "Вставить отступ");
+
+      expect(typed).toEqual(["[tab]"]);
+      expect(field.value).toBe("a[tab]b");
+      expect([field.selectionStart, field.selectionEnd]).toEqual([6, 6]);
+    });
+
+    /**
+     * The field keeps its height through an insertion, as it did when the
+     * text was set from script: it grows on the author's next keystroke.
+     * A taller field at once is a visible change the task does not name.
+     */
+    it("leaves the field's height as it was", async () => {
+      const wrapper = await inBbcodeMode("test text");
+      const field = wrapper.get(".bbcode-textarea")
+        .element as HTMLTextAreaElement;
+      field.style.height = "17px";
+      field.setSelectionRange(0, 4);
+
+      await press(wrapper, "Цитата");
+
+      expect(field.value).toBe("[quote]test[/quote] text");
+      expect(field.style.height).toBe("17px");
+    });
+
+    it("wraps on a chord as typing too", async () => {
+      const wrapper = await inBbcodeMode("test text");
+      const textarea = wrapper.get(".bbcode-textarea");
+      (textarea.element as HTMLTextAreaElement).setSelectionRange(5, 9);
+
+      await textarea.trigger("keydown", {
+        key: "i",
+        code: "KeyI",
+        ctrlKey: true,
+      });
+      await flushPromises();
+
+      expect(typed).toEqual(["[i]text[/i]"]);
+      const emitted = wrapper.emitted("update:modelValue")!;
+      expect(emitted[emitted.length - 1][0]).toBe("test [i]text[/i]");
+    });
+  });
 });

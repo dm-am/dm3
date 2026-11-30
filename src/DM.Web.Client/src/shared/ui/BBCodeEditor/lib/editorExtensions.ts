@@ -1,6 +1,7 @@
 // The visual mode's extensions in one list: the editor and the specs build from it.
 
 import type { AnyExtension, EditorOptions } from "@tiptap/core";
+import { Slice } from "@tiptap/pm/model";
 import StarterKit from "@tiptap/starter-kit";
 import Code from "@tiptap/extension-code";
 import Underline from "@tiptap/extension-underline";
@@ -136,5 +137,25 @@ export function visualEditorProps(on: {
       return false;
     },
     transformPastedHTML: cleanPastedHtml,
+    transformCopied: closingBlankLine,
   };
+}
+
+/**
+ * A copy that ends on a blank line holds that line whole. Selected down to
+ * its end, the empty paragraph stays open, and the paste joined it with the
+ * line at the caret, so "one" and the blank line under it pasted before "two"
+ * gave a single line break. Only the editor's own copy goes through here:
+ * a paste from outside is left as it comes.
+ */
+function closingBlankLine(slice: Slice): Slice {
+  const last = slice.content.lastChild;
+  if (
+    slice.openEnd !== 1 ||
+    slice.content.childCount < 2 ||
+    !last?.isTextblock ||
+    last.content.size > 0
+  )
+    return slice;
+  return new Slice(slice.content, slice.openStart, 0);
 }
