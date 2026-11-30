@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using DM.Infrastructure.Persistence.Entities.Forum;
 using AwesomeAssertions;
 using Xunit;
@@ -115,6 +116,68 @@ public class TopicControllerShould : IntegrationTestBase
         var topic = JsonDocument.Parse(content).RootElement.GetProperty("resource");
         topic.GetProperty("isAttached").GetBoolean().Should().BeTrue();
         topic.GetProperty("title").GetString().Should().NotBeNullOrEmpty();
+    }
+
+    /// <summary>
+    /// The answer the topic form reads for an empty text: the 400 of [Required] on the request,
+    /// its message under the name of the property.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task PostTopicWithBlankTextNamesTheTextField(string text)
+    {
+        var request = CreateAuthenticatedRequest(HttpMethod.Post, $"/v1/boards/{TestConstants.TestBoardId}/topics");
+        request.Content = JsonContent.Create(new { title = "Topic without a body", text });
+        var response = await Client.SendAsync(request);
+        var content = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest, "body was: {0}", content);
+        var errors = JsonDocument.Parse(content).RootElement.GetProperty("errors");
+        errors.EnumerateObject().Select(e => e.Name).Should().Equal("Text");
+        errors.GetProperty("Text").EnumerateArray().Select(m => m.GetString())
+            .Should().Equal("Текст обязателен");
+    }
+
+    /// <summary>
+    /// An edit cannot empty the text of a topic: refused, the old text stays.
+    /// </summary>
+    [Theory]
+    [InlineData("", 9701)]
+    [InlineData("   ", 9702)]
+    public async Task PatchTopicWithBlankTextIsRefusedAndKeepsTheText(string description, int topicNumber)
+    {
+        const string oldText = "Topic body that an edit must not empty.";
+        var topicId = Guid.NewGuid();
+        await using (var db = DatabaseFixture.CreateDbContext())
+        {
+            db.Set<Topic>().Add(new Topic
+            {
+                TopicId = topicId,
+                BoardId = TestConstants.TestBoardId,
+                AuthorId = TestConstants.TestUserId,
+                Title = "Topic with a body",
+                Text = oldText,
+                TopicNumber = topicNumber,
+                CreatedUtc = DateTimeOffset.UtcNow.AddHours(-1),
+                IsRemoved = false,
+                IsAttached = false,
+                IsClosed = false
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var request = CreateAdminRequest(HttpMethod.Patch, $"/v1/topics/{topicId}");
+        request.Content = JsonContent.Create(new { description });
+        var response = await Client.SendAsync(request);
+        var content = await response.Content.ReadAsStringAsync();
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest, "body was: {0}", content);
+        await using (var db = DatabaseFixture.CreateDbContext())
+        {
+            var stored = await db.Set<Topic>().AsNoTracking().SingleAsync(t => t.TopicId == topicId);
+            stored.Text.Should().Be(oldText);
+        }
     }
 
 }
