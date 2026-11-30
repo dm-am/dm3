@@ -181,7 +181,7 @@ describe("UnsavedChangesGuard", () => {
     await flushPromises();
   });
 
-  /** The writer's own Выйти is a leave like any other and still asks. */
+  /** The writer's own "Выйти" is a leave like any other and still asks. */
   it("still asks when the writer signs out in this tab", async () => {
     const { router } = await mountAt(true);
 
