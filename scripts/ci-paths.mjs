@@ -108,43 +108,69 @@ const decideForPullRequest = (rule, present, fullReason) => {
   };
 };
 
-/** Which jobs run for the given groups, each with the reason in words. */
-const decide = (present, fullReason, pullRequest = false) => {
-  const fullGroups = MAP.full.groups.filter((group) => present.has(group));
-  const together = MAP.full.together.filter((set) => set.every((group) => present.has(group)));
-  const full =
-    fullReason ??
-    (fullGroups.length > 0
-      ? `затронуто: ${fullGroups.join(", ")}`
-      : together.length > 0
-        ? `затронуты вместе: ${together.map((set) => set.join(" и ")).join(", ")}`
-        : null);
-
-  const decisions = new Map();
-  for (const [job, rule] of Object.entries(MAP.jobs)) {
-    if (pullRequest && rule.pull_request) {
-      decisions.set(job, { ...decideForPullRequest(rule.pull_request, present, fullReason), rule });
-      continue;
-    }
-    const hit = rule.groups.filter((group) => present.has(group));
-    decisions.set(job, {
-      run: full !== null || hit.length > 0,
-      why: full !== null ? "полный прогон" : hit.length > 0 ? hit.join(", ") : null,
-      rule,
-    });
+/**
+ * Why everything runs, or null: a reason given from outside, a group that alone asks for the
+ * full set, or groups the map names as asking for it when touched together.
+ */
+const fullRunReason = (present, fullReason) => {
+  if (fullReason !== null) {
+    return fullReason;
   }
+  const fullGroups = MAP.full.groups.filter((group) => present.has(group));
+  if (fullGroups.length > 0) {
+    return `затронуто: ${fullGroups.join(", ")}`;
+  }
+  const together = MAP.full.together.filter((set) => set.every((group) => present.has(group)));
+  return together.length > 0
+    ? `затронуты вместе: ${together.map((set) => set.join(" и ")).join(", ")}`
+    : null;
+};
+
+/**
+ * Whether a job runs by its groups: on a full run, or when the change touches one of them.
+ * A job left out gets its reason later, from explainSkipped.
+ */
+const decideByGroups = (rule, present, full) => {
+  const hit = rule.groups.filter((group) => present.has(group));
+  return {
+    run: full !== null || hit.length > 0,
+    why: full !== null ? "полный прогон" : hit.length > 0 ? hit.join(", ") : null,
+  };
+};
+
+/** A job whose unless names another job that runs is skipped: its checks run in that one. */
+const skipCovered = (decisions) => {
   for (const [job, decision] of decisions) {
     const covering = decision.rule.unless;
     if (decision.run && covering && decisions.get(covering).run) {
       decisions.set(job, { ...decision, run: false, why: `его проверки идут в ${covering}` });
     }
   }
+};
+
+/** The reason of every job still without one: the groups it waits for, or the full run only. */
+const explainSkipped = (decisions) => {
   for (const decision of decisions.values()) {
     decision.why ??=
       decision.rule.groups.length > 0
         ? `не затронуто: ${decision.rule.groups.join(", ")}`
         : "только в полном прогоне";
   }
+};
+
+/** Which jobs run for the given groups, each with the reason in words. */
+const decide = (present, fullReason, pullRequest = false) => {
+  const full = fullRunReason(present, fullReason);
+  const decisions = new Map();
+  for (const [job, rule] of Object.entries(MAP.jobs)) {
+    const decision =
+      pullRequest && rule.pull_request
+        ? decideForPullRequest(rule.pull_request, present, fullReason)
+        : decideByGroups(rule, present, full);
+    decisions.set(job, { ...decision, rule });
+  }
+  skipCovered(decisions);
+  explainSkipped(decisions);
   return { full, decisions };
 };
 

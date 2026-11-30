@@ -36,6 +36,66 @@ export const MARKER = "<!-- weakened-checks -->";
 
 export const isCheckedFile = (path) => CHECKED_FILE.test(path);
 
+// The kinds of text a character of a source file belongs to.
+const CODE = 0;
+const COMMENT = 1;
+const STRING = 2;
+
+/** The end of a closing mark `length` long found at `found`, or the end of the text when none was. */
+const endOf = (text, found, length) => (found === -1 ? text.length : found + length);
+
+/**
+ * The end of the quoted string that opens at `at`: a verbatim C# string (@"..." or $@"...")
+ * doubles its quotes and spans lines, a template literal spans lines, the rest end at the line.
+ */
+const quotedEnd = (text, at) => {
+  const quote = text[at];
+  const verbatim = quote === '"' && /@\$?$|\$@$/.test(text.slice(Math.max(0, at - 2), at));
+  const spansLines = verbatim || quote === "`";
+  let end = at + 1;
+  while (end < text.length) {
+    if (verbatim && text[end] === '"' && text[end + 1] === '"') {
+      end += 2;
+    } else if (!verbatim && text[end] === "\\") {
+      end += 2;
+    } else if (text[end] === quote) {
+      return Math.min(end + 1, text.length);
+    } else if (text[end] === "\n" && !spansLines) {
+      break;
+    } else {
+      end += 1;
+    }
+  }
+  return Math.min(end, text.length);
+};
+
+/** The comment or string that opens at `at`, as its kind and its end, or null for code. */
+const tokenAt = (text, at) => {
+  const rest = text.slice(at, at + 3);
+  if (rest.startsWith("//")) {
+    return { what: COMMENT, end: endOf(text, text.indexOf("\n", at), 0) };
+  }
+  if (rest.startsWith("/*")) {
+    return { what: COMMENT, end: endOf(text, text.indexOf("*/", at + 2), 2) };
+  }
+  if (rest === '"""') {
+    return { what: STRING, end: endOf(text, text.indexOf('"""', at + 3), 3) };
+  }
+  if (text[at] === '"' || text[at] === "'" || text[at] === "`") {
+    return { what: STRING, end: quotedEnd(text, at) };
+  }
+  return null;
+};
+
+/** The text with every character of another kind blanked out, line breaks kept. */
+const maskOf = (text, kind, what) => {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    out += kind[i] === what || text[i] === "\n" ? text[i] : " ";
+  }
+  return out;
+};
+
 /**
  * The text of a source file as two masks of its own length, one keeping only the code and
  * one keeping only the comments, line breaks kept in both so that a position still names its
@@ -44,57 +104,18 @@ export const isCheckedFile = (path) => CHECKED_FILE.test(path);
  * regular expression literal holding a quote can throw it off.
  */
 const split = (text) => {
-  const CODE = 0;
-  const COMMENT = 1;
-  const STRING = 2;
   const kind = new Uint8Array(text.length);
   let at = 0;
-  const mark = (to, what) => {
-    kind.fill(what, at, to);
-    at = to;
-  };
   while (at < text.length) {
-    const rest = text.slice(at, at + 3);
-    if (rest.startsWith("//")) {
-      const end = text.indexOf("\n", at);
-      mark(end === -1 ? text.length : end, COMMENT);
-    } else if (rest.startsWith("/*")) {
-      const end = text.indexOf("*/", at + 2);
-      mark(end === -1 ? text.length : end + 2, COMMENT);
-    } else if (rest === '"""') {
-      const end = text.indexOf('"""', at + 3);
-      mark(end === -1 ? text.length : end + 3, STRING);
-    } else if (text[at] === '"' || text[at] === "'" || text[at] === "`") {
-      const quote = text[at];
-      const verbatim = quote === '"' && /@\$?$|\$@$/.test(text.slice(Math.max(0, at - 2), at));
-      let end = at + 1;
-      while (end < text.length) {
-        if (verbatim && text[end] === '"' && text[end + 1] === '"') {
-          end += 2;
-        } else if (!verbatim && text[end] === "\\") {
-          end += 2;
-        } else if (text[end] === quote) {
-          end += 1;
-          break;
-        } else if (text[end] === "\n" && quote !== "`" && !verbatim) {
-          break;
-        } else {
-          end += 1;
-        }
-      }
-      mark(Math.min(end, text.length), STRING);
+    const token = tokenAt(text, at);
+    if (token) {
+      kind.fill(token.what, at, token.end);
+      at = token.end;
     } else {
       at += 1;
     }
   }
-  const only = (what) => {
-    let out = "";
-    for (let i = 0; i < text.length; i++) {
-      out += kind[i] === what || text[i] === "\n" ? text[i] : " ";
-    }
-    return out;
-  };
-  return { code: only(CODE), comment: only(COMMENT) };
+  return { code: maskOf(text, kind, CODE), comment: maskOf(text, kind, COMMENT) };
 };
 
 /** The line of every match of a pattern in a mask, as counts per line. */
@@ -151,11 +172,11 @@ export const countChecks = (text) =>
 const MOST_CELLS = 16_000_000;
 
 /**
- * The hunks of a line diff, each the old lines and the new lines it replaces. A longest common
- * subsequence that takes a deletion before an insertion and the earliest match, as git does,
- * so a check deleted in one test and one added in the next test land in two hunks.
+ * The changed middle of two versions, as the end of the common head and the ends of the old
+ * and the new lines. The common tail is cut only when the middle is too big for the table
+ * otherwise, the fallback MOST_CELLS describes.
  */
-const hunksOf = (old, now) => {
+const changedMiddle = (old, now) => {
   let head = 0;
   while (head < old.length && head < now.length && old[head].key === now[head].key) {
     head += 1;
@@ -168,51 +189,72 @@ const hunksOf = (old, now) => {
       nowEnd -= 1;
     }
   }
-  const rows = oldEnd - head;
-  const columns = nowEnd - head;
-  if (rows === 0 && columns === 0) {
-    return [];
-  }
-  if ((rows + 1) * (columns + 1) > MOST_CELLS) {
-    return [{ old: old.slice(head, oldEnd), now: now.slice(head, nowEnd) }];
-  }
-  const width = columns + 1;
-  const table = new Int32Array((rows + 1) * width);
-  for (let i = rows - 1; i >= 0; i--) {
-    for (let j = columns - 1; j >= 0; j--) {
+  return { head, oldEnd, nowEnd };
+};
+
+/** The table of a longest common subsequence: each cell the length from that pair of lines on. */
+const commonTable = (old, now) => {
+  const width = now.length + 1;
+  const table = new Int32Array((old.length + 1) * width);
+  for (let i = old.length - 1; i >= 0; i--) {
+    for (let j = now.length - 1; j >= 0; j--) {
       table[i * width + j] =
-        old[head + i].key === now[head + j].key
+        old[i].key === now[j].key
           ? table[(i + 1) * width + j + 1] + 1
           : Math.max(table[(i + 1) * width + j], table[i * width + j + 1]);
     }
   }
+  return table;
+};
+
+/**
+ * The hunks along the table, from the first lines on: a common line closes the open hunk, and
+ * of the two ways on a deletion goes first when it keeps the subsequence as long.
+ */
+const hunksAlong = (old, now, table) => {
+  const width = now.length + 1;
   const hunks = [];
   let open = null;
-  const close = () => {
-    if (open) {
-      hunks.push(open);
-      open = null;
-    }
-  };
   let i = 0;
   let j = 0;
-  while (i < rows || j < columns) {
-    if (i < rows && j < columns && old[head + i].key === now[head + j].key) {
-      close();
+  while (i < old.length || j < now.length) {
+    if (i < old.length && j < now.length && old[i].key === now[j].key) {
+      open = null;
       i += 1;
       j += 1;
-    } else if (i < rows && (j === columns || table[(i + 1) * width + j] >= table[i * width + j + 1])) {
-      open ??= { old: [], now: [] };
-      open.old.push(old[head + i]);
+      continue;
+    }
+    if (!open) {
+      open = { old: [], now: [] };
+      hunks.push(open);
+    }
+    if (i < old.length && (j === now.length || table[(i + 1) * width + j] >= table[i * width + j + 1])) {
+      open.old.push(old[i]);
       i += 1;
     } else {
-      open ??= { old: [], now: [] };
-      open.now.push(now[head + j]);
+      open.now.push(now[j]);
       j += 1;
     }
   }
-  close();
   return hunks;
+};
+
+/**
+ * The hunks of a line diff, each the old lines and the new lines it replaces. A longest common
+ * subsequence that takes a deletion before an insertion and the earliest match, as git does,
+ * so a check deleted in one test and one added in the next test land in two hunks.
+ */
+const hunksOf = (old, now) => {
+  const { head, oldEnd, nowEnd } = changedMiddle(old, now);
+  const oldMiddle = old.slice(head, oldEnd);
+  const nowMiddle = now.slice(head, nowEnd);
+  if (oldMiddle.length === 0 && nowMiddle.length === 0) {
+    return [];
+  }
+  if ((oldMiddle.length + 1) * (nowMiddle.length + 1) > MOST_CELLS) {
+    return [{ old: oldMiddle, now: nowMiddle }];
+  }
+  return hunksAlong(oldMiddle, nowMiddle, commonTable(oldMiddle, nowMiddle));
 };
 
 const sum = (lines, field) => lines.reduce((total, line) => total + line[field], 0);
