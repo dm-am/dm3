@@ -6,16 +6,13 @@ import { test } from "../../fixtures/roles";
  * clipboard of the visual mode. A tag written by a button or a chord goes into
  * the field's history, so Ctrl+Z takes back the tag and not what was typed
  * before it; a blank line copied in the visual mode is pasted back as one.
+ * The chords are ControlOrMeta, which Playwright resolves by the platform, so
+ * every browser of the config runs them.
  */
 const TOPIC = "/forum/general/5";
 const EDITOR = "main#main .bbcode-editor-wrapper";
 
 test.describe("The history and the clipboard of the editor", () => {
-  test.skip(
-    ({ browserName }) => browserName !== "chromium",
-    "the keys of the clipboard and of the history are the desktop Chrome ones",
-  );
-
   test("Ctrl+Z after a tag gives back the text before it", async ({
     openAs,
   }) => {
@@ -43,12 +40,12 @@ test.describe("The history and the clipboard of the editor", () => {
       ]),
     ).toEqual([3, 7]);
 
-    await field.press("Control+i");
+    await field.press("ControlOrMeta+i");
     await expect(field).toHaveValue("[b][i]test[/i][/b] text");
 
-    await field.press("Control+z");
+    await field.press("ControlOrMeta+z");
     await expect(field).toHaveValue("[b]test[/b] text");
-    await field.press("Control+z");
+    await field.press("ControlOrMeta+z");
     await expect(field).toHaveValue("test text");
   });
 
@@ -62,18 +59,18 @@ test.describe("The history and the clipboard of the editor", () => {
     });
     const editor = page.locator(EDITOR).first();
     await expect(editor).toBeVisible({ timeout: 15000 });
-    const visual = editor.locator(".ProseMirror");
+    const visual = editor.locator(".wysiwyg-content [contenteditable='true']");
     await visual.click();
     await page.keyboard.type("one");
     await page.keyboard.press("Enter");
     await page.keyboard.press("Enter");
     await page.keyboard.type("two");
 
-    await page.keyboard.press("Control+a");
-    await page.keyboard.press("Control+c");
-    await page.keyboard.press("Control+End");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.press("Enter");
-    await page.keyboard.press("Control+v");
+    await page.keyboard.press("ControlOrMeta+v");
 
     await editor.getByRole("button", { name: "Режим BBCode" }).click();
     // The paste stands after the typed text, on lines of its own.
