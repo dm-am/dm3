@@ -316,7 +316,6 @@ internal partial class GameRepository : IGameRepository
         Info = game.Info,
         HideDiceResult = game.HideDiceResult,
         ShowPrivateMessages = game.ShowPrivateMessages,
-        HidePostStats = game.HidePostStats,
         CommentsAccessMode = game.CommentsAccessMode,
         IsRemoved = false,
         IsRecruitmentOpen = game.IsRecruitmentOpen,
@@ -426,9 +425,6 @@ internal partial class GameRepository : IGameRepository
 
         if (updateGame.ShowPrivateMessages.HasValue)
             game.ShowPrivateMessages = updateGame.ShowPrivateMessages.Value;
-
-        if (updateGame.HidePostStats.HasValue)
-            game.HidePostStats = updateGame.HidePostStats.Value;
 
         if (updateGame.CommentsAccessMode.HasValue)
             game.CommentsAccessMode = updateGame.CommentsAccessMode.Value;

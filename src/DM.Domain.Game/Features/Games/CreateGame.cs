@@ -29,11 +29,6 @@ public class CreateGame
     /// </summary>
     public bool ShowPrivateMessages { get; set; }
 
-    /// <summary>
-    /// Hide posts count and last post date for all users (except Master/Assistant)
-    /// </summary>
-    public bool HidePostStats { get; set; }
-
     public CommentsAccessMode CommentsAccessMode { get; set; }
 
     /// <summary>

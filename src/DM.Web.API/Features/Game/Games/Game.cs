@@ -198,11 +198,6 @@ public class GamePrivacySettings
     public bool? ViewDice { get; set; }
 
     /// <summary>
-    /// User can see post statistics (post count, last post date) for participants
-    /// </summary>
-    public bool? ViewPostStats { get; set; }
-
-    /// <summary>
     /// Access mode to the game commentaries
     /// </summary>
     public CommentariesAccessMode? CommentariesAccess { get; set; }

@@ -92,7 +92,6 @@ public partial class GameMapper
         {
             ViewPrivates = game.ShowPrivateMessages,
             ViewDice = !game.HideDiceResult,
-            ViewPostStats = !game.HidePostStats,
             CommentariesAccess = game.CommentsAccessMode
         };
         // A reader of a game is its subscriber.
@@ -144,7 +143,6 @@ public partial class GameMapper
         var result = ToCreateGameCore(request);
         result.HideDiceResult = request.PrivacySettings != null && !request.PrivacySettings.ViewDice;
         result.ShowPrivateMessages = request.PrivacySettings != null && request.PrivacySettings.ViewPrivates;
-        result.HidePostStats = request.PrivacySettings != null && !request.PrivacySettings.ViewPostStats;
         result.CommentsAccessMode = request.PrivacySettings?.CommentariesAccess ?? CommentsAccessMode.Public;
         return result;
     }
@@ -161,7 +159,6 @@ public partial class GameMapper
         // An absent privacy block folds to null, not to a value.
         result.HideDiceResult = request.PrivacySettings == null ? null : !request.PrivacySettings.ViewDice;
         result.ShowPrivateMessages = request.PrivacySettings?.ViewPrivates;
-        result.HidePostStats = request.PrivacySettings == null ? null : !request.PrivacySettings.ViewPostStats;
         result.CommentsAccessMode = request.PrivacySettings?.CommentariesAccess;
         result.IsRecruitmentOpen = request.Recruitment?.IsOpen;
         result.RecruitmentPcLimit = request.Recruitment?.PcLimit;
@@ -273,7 +270,6 @@ public partial class GameMapper
 
     [MapperIgnoreTarget(nameof(DtoCreateGame.HideDiceResult))]
     [MapperIgnoreTarget(nameof(DtoCreateGame.ShowPrivateMessages))]
-    [MapperIgnoreTarget(nameof(DtoCreateGame.HidePostStats))]
     [MapperIgnoreTarget(nameof(DtoCreateGame.CommentsAccessMode))]
     // The API has no draft visibility; the domain default is Private.
     [MapperIgnoreTarget(nameof(DtoCreateGame.DraftVisibility))]
@@ -294,7 +290,6 @@ public partial class GameMapper
     [MapperIgnoreTarget(nameof(DtoUpdateGame.GameId))]
     [MapperIgnoreTarget(nameof(DtoUpdateGame.HideDiceResult))]
     [MapperIgnoreTarget(nameof(DtoUpdateGame.ShowPrivateMessages))]
-    [MapperIgnoreTarget(nameof(DtoUpdateGame.HidePostStats))]
     [MapperIgnoreTarget(nameof(DtoUpdateGame.CommentsAccessMode))]
     [MapperIgnoreTarget(nameof(DtoUpdateGame.IsRecruitmentOpen))]
     [MapperIgnoreTarget(nameof(DtoUpdateGame.RecruitmentPcLimit))]

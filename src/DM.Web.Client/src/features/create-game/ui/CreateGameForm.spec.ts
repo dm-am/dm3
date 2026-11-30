@@ -394,6 +394,15 @@ describe("CreateGameForm", () => {
       });
     });
 
+    it("sends no post statistics flag, the game has no such setting", async () => {
+      const body = (await sent()) as { privacySettings: object };
+      expect(Object.keys(body.privacySettings).sort()).toEqual([
+        "commentariesAccess",
+        "viewDice",
+        "viewPrivates",
+      ]);
+    });
+
     it("says the least length of the description under it", async () => {
       const { wrapper } = await mountForm();
       await flushPromises();

@@ -217,7 +217,6 @@ public static class GameMappers
                 Info = g.Info!,
                 HideDiceResult = g.HideDiceResult,
                 ShowPrivateMessages = g.ShowPrivateMessages,
-                HidePostStats = g.HidePostStats,
                 Rooms = g.Rooms.Select(r => RoomProjection.Splice(r)).ToList(),
                 FullAssistants = g.Assistants
                     .Where(a => !a.User.IsRemoved)

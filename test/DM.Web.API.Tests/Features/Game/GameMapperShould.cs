@@ -39,7 +39,6 @@ public class GameMapperShould : UnitTestBase
         update.Tags.Should().BeNull("null means \"leave the tags alone\", not \"clear them\"");
         update.HideDiceResult.Should().BeNull();
         update.ShowPrivateMessages.Should().BeNull();
-        update.HidePostStats.Should().BeNull();
         update.CommentsAccessMode.Should().BeNull();
         update.IsRecruitmentOpen.Should().BeNull();
         update.RecruitmentPcLimit.Should().BeNull();
@@ -83,7 +82,6 @@ public class GameMapperShould : UnitTestBase
 
         update.HideDiceResult.Should().BeTrue();
         update.ShowPrivateMessages.Should().BeNull();
-        update.HidePostStats.Should().BeNull();
         update.CommentsAccessMode.Should().BeNull();
     }
 

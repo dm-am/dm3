@@ -40,8 +40,6 @@ public class CreateGameEntity
 
     public bool ShowPrivateMessages { get; set; }
 
-    public bool HidePostStats { get; set; }
-
     public CommentsAccessMode CommentsAccessMode { get; set; }
 
     /// <summary>
@@ -104,8 +102,6 @@ public class UpdateGameEntity
     public bool? HideDiceResult { get; set; }
 
     public bool? ShowPrivateMessages { get; set; }
-
-    public bool? HidePostStats { get; set; }
 
     public CommentsAccessMode? CommentsAccessMode { get; set; }
 

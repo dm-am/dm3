@@ -24,8 +24,6 @@ public class UpdateGame
 
     public bool? ShowPrivateMessages { get; set; }
 
-    public bool? HidePostStats { get; set; }
-
     public CommentsAccessMode? CommentsAccessMode { get; set; }
 
     /// <summary>

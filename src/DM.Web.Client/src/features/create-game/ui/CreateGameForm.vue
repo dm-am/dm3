@@ -133,7 +133,6 @@ function createRequest(): CreateGameInput {
     privacySettings: {
       viewPrivates: showPrivateMessages.value,
       viewDice: viewDice.value,
-      viewPostStats: true,
       commentariesAccess: commentariesAccessMode.value,
     },
   };

@@ -146,11 +146,6 @@ public class Game : ISoftDeletable
     public bool ShowPrivateMessages { get; set; }
 
     /// <summary>
-    /// Hide posts count and last post date for all participants (except Master/Assistant)
-    /// </summary>
-    public bool HidePostStats { get; set; }
-
-    /// <summary>
     /// Who may write in the game discussion; reading follows the game itself
     /// </summary>
     public CommentsAccessMode CommentsAccessMode { get; set; }

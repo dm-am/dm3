@@ -619,7 +619,6 @@ namespace DM.Infrastructure.Persistence.Migrations
                     Info = table.Column<string>(type: "text", nullable: true),
                     HideDiceResult = table.Column<bool>(type: "boolean", nullable: false),
                     ShowPrivateMessages = table.Column<bool>(type: "boolean", nullable: false),
-                    HidePostStats = table.Column<bool>(type: "boolean", nullable: false),
                     CommentsAccessMode = table.Column<int>(type: "integer", nullable: false),
                     CommentCount = table.Column<int>(type: "integer", nullable: false),
                     LastCommentId = table.Column<Guid>(type: "uuid", nullable: true),
