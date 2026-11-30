@@ -93,6 +93,35 @@ public class UpdateTopicValidatorShould
         result.ShouldNotHaveAnyValidationErrors();
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void FailWhenTextIsBlank(string text)
+    {
+        var input = new UpdateTopic
+        {
+            TopicId = Guid.NewGuid(),
+            Text = text
+        };
+
+        var result = validator.TestValidate(input);
+        result.ShouldHaveValidationErrorFor(x => x.Text)
+            .WithErrorMessage(ValidationError.Empty);
+    }
+
+    [Fact]
+    public void PassWhenTextIsNull()
+    {
+        var input = new UpdateTopic
+        {
+            TopicId = Guid.NewGuid(),
+            Text = null
+        };
+
+        var result = validator.TestValidate(input);
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
     [Fact]
     public void RefuseHidingMarkupTheSurfaceDoesNotDeclare()
     {

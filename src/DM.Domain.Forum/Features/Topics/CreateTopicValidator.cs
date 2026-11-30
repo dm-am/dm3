@@ -14,8 +14,10 @@ internal class CreateTopicValidator : AbstractValidator<CreateTopic>
             .NotEmpty().WithMessage(ValidationError.Empty)
             .MaximumLength(TopicPolicy.TitleMaxLength).WithMessage(ValidationError.Long);
 
-        // The Comment surface does not declare [private]: the tag would hide nothing there.
         RuleFor(t => t.Text)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage(ValidationError.Empty)
+            // The Comment surface does not declare [private]: the tag would hide nothing there.
             .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
             .WithMessage(t => hidingMarkup.SurfaceRefusal(t.Text)!);
     }

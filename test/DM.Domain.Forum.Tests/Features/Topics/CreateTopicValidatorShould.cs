@@ -16,7 +16,8 @@ public class CreateTopicValidatorShould
     {
         var input = new CreateTopic
         {
-            Title = "Valid topic title"
+            Title = "Valid topic title",
+            Text = "Valid topic text"
         };
 
         var result = validator.TestValidate(input);
@@ -78,11 +79,29 @@ public class CreateTopicValidatorShould
     {
         var input = new CreateTopic
         {
-            Title = new string('x', TopicPolicy.TitleMaxLength)
+            Title = new string('x', TopicPolicy.TitleMaxLength),
+            Text = "Valid topic text"
         };
 
         var result = validator.TestValidate(input);
         result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void FailWhenTextIsBlank(string? text)
+    {
+        var input = new CreateTopic
+        {
+            Title = "Valid topic title",
+            Text = text!
+        };
+
+        var result = validator.TestValidate(input);
+        result.ShouldHaveValidationErrorFor(x => x.Text)
+            .WithErrorMessage(ValidationError.Empty);
     }
 
     [Fact]

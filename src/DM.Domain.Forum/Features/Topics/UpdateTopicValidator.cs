@@ -22,6 +22,8 @@ internal class UpdateTopicValidator : AbstractValidator<UpdateTopic>
         // other way the tag gets into a stored topic body.
         When(t => t.Text != null, () =>
             RuleFor(t => t.Text)
+                .Cascade(CascadeMode.Stop)
+                .NotEmpty().WithMessage(ValidationError.Empty)
                 .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
                 .WithMessage(t => hidingMarkup.SurfaceRefusal(t.Text)!));
     }
