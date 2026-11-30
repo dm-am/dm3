@@ -8,7 +8,7 @@ namespace DM.Domain.Forum.Features.Topics;
 /// <inheritdoc />
 internal class UpdateTopicValidator : AbstractValidator<UpdateTopic>
 {
-    public UpdateTopicValidator()
+    public UpdateTopicValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(t => t.TopicId)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -22,7 +22,7 @@ internal class UpdateTopicValidator : AbstractValidator<UpdateTopic>
         // other way the tag gets into a stored topic body.
         When(t => t.Text != null, () =>
             RuleFor(t => t.Text)
-                .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
-                .WithMessage(t => PrivateBlockMarkup.DescribeSurfaceRefusal(t.Text)));
+                .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
+                .WithMessage(t => hidingMarkup.SurfaceRefusal(t.Text)!));
     }
 }

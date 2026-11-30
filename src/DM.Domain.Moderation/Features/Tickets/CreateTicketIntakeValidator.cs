@@ -9,7 +9,7 @@ namespace DM.Domain.Moderation.Features.Tickets;
 
 internal class CreateTicketIntakeValidator : AbstractValidator<CreateTicketIntake>
 {
-    public CreateTicketIntakeValidator(IIdentityProvider identityProvider, IBbCodeNestingLimit nestingLimit)
+    public CreateTicketIntakeValidator(IIdentityProvider identityProvider, IBbCodeNestingLimit nestingLimit, IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(t => t.Subtype)
             .IsInEnum().WithMessage(ValidationError.Invalid);
@@ -28,8 +28,8 @@ internal class CreateTicketIntakeValidator : AbstractValidator<CreateTicketIntak
 
         // The tag set of profile texts shows a hiding block to nobody, moderation included.
         RuleFor(t => t.Text)
-            .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
-            .WithMessage(t => PrivateBlockMarkup.DescribeSurfaceRefusal(t.Text));
+            .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
+            .WithMessage(t => hidingMarkup.SurfaceRefusal(t.Text)!);
 
         // A guest has no account to be answered through, so his contact is a required address.
         When(_ => !identityProvider.Current.User.IsAuthenticated, () =>

@@ -9,7 +9,7 @@ namespace DM.Domain.Messaging.Features.GlobalChatEvents;
 /// <inheritdoc />
 internal class CreateGlobalChatEventValidator : AbstractValidator<CreateGlobalChatEvent>
 {
-    public CreateGlobalChatEventValidator(IDateTimeProvider dateTimeProvider)
+    public CreateGlobalChatEventValidator(IDateTimeProvider dateTimeProvider, IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(e => e.Title)
             .NotEmpty().WithMessage(ValidationError.Empty)
@@ -20,8 +20,8 @@ internal class CreateGlobalChatEventValidator : AbstractValidator<CreateGlobalCh
 
         // The Comment surface does not declare [private]: the tag would hide nothing there.
         RuleFor(e => e.Description)
-            .Must(description => !PrivateBlockMarkup.ContainsPrivateMarkup(description))
-            .WithMessage(e => PrivateBlockMarkup.DescribeSurfaceRefusal(e.Description));
+            .Must(description => hidingMarkup.SurfaceRefusal(description) is null)
+            .WithMessage(e => hidingMarkup.SurfaceRefusal(e.Description)!);
 
         RuleFor(e => e.StartsUtc)
             .Must(startsAt => startsAt > dateTimeProvider.Now)

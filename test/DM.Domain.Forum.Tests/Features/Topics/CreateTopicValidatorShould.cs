@@ -1,6 +1,7 @@
 using DM.Domain.Core.Configuration;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Forum.Features.Topics;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -8,7 +9,7 @@ namespace DM.Domain.Forum.Tests.Features.Topics;
 
 public class CreateTopicValidatorShould
 {
-    private readonly CreateTopicValidator validator = new();
+    private readonly CreateTopicValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public void PassForValidInput()
