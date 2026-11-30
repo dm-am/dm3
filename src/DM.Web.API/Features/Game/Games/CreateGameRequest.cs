@@ -91,11 +91,6 @@ public class CreateGamePrivacySettings
     public bool ViewDice { get; set; } = true;
 
     /// <summary>
-    /// Players can see post statistics
-    /// </summary>
-    public bool ViewPostStats { get; set; } = true;
-
-    /// <summary>
     /// Access mode for game commentaries
     /// </summary>
     public CommentariesAccessMode CommentariesAccess { get; set; } = CommentariesAccessMode.Public;

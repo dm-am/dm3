@@ -152,7 +152,6 @@ export interface Game extends GameRef {
 interface CreateGamePrivacySettingsInput {
   viewPrivates: boolean;
   viewDice: boolean;
-  viewPostStats: boolean;
   commentariesAccess: CommentariesAccessMode;
 }
 
@@ -175,7 +174,6 @@ export interface CreateGameInput {
 interface UpdateGamePrivacySettingsInput {
   viewPrivates?: boolean;
   viewDice?: boolean;
-  viewPostStats?: boolean;
   commentariesAccess?: CommentariesAccessMode;
 }
 

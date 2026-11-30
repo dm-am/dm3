@@ -2742,9 +2742,6 @@ namespace DM.Infrastructure.Persistence.Migrations
                     b.Property<bool>("HideDiceResult")
                         .HasColumnType("boolean");
 
-                    b.Property<bool>("HidePostStats")
-                        .HasColumnType("boolean");
-
                     b.Property<DateTimeOffset?>("InactivityWarningUtc")
                         .HasColumnType("timestamp with time zone");
 

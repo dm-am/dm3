@@ -804,7 +804,6 @@
   "DM.Web.API.Features.Game.Games.CreateGamePrivacySettings": [
     "commentariesAccess",
     "viewDice",
-    "viewPostStats",
     "viewPrivates"
   ],
   "DM.Web.API.Features.Game.Games.CreateGameRequest": [
@@ -908,7 +907,6 @@
   "DM.Web.API.Features.Game.Games.GamePrivacySettings": [
     "commentariesAccess",
     "viewDice",
-    "viewPostStats",
     "viewPrivates"
   ],
   "DM.Web.API.Features.Game.Games.GameRecruitment": [
@@ -971,7 +969,6 @@
   "DM.Web.API.Features.Game.Games.UpdateGamePrivacySettings": [
     "commentariesAccess",
     "viewDice",
-    "viewPostStats",
     "viewPrivates"
   ],
   "DM.Web.API.Features.Game.Games.UpdateGameRecruitment": [

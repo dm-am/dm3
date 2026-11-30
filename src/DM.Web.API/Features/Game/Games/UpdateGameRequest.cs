@@ -72,11 +72,6 @@ public class UpdateGamePrivacySettings
     public bool? ViewDice { get; set; }
 
     /// <summary>
-    /// Players can see post statistics
-    /// </summary>
-    public bool? ViewPostStats { get; set; }
-
-    /// <summary>
     /// Access mode for game commentaries
     /// </summary>
     public CommentariesAccessMode? CommentariesAccess { get; set; }

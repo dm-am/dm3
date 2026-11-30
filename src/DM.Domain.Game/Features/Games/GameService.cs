@@ -129,7 +129,6 @@ internal partial class GameService : IGameService
             ActivatedUtc = createGame.Draft ? null : now,
             HideDiceResult = createGame.HideDiceResult,
             ShowPrivateMessages = createGame.ShowPrivateMessages,
-            HidePostStats = createGame.HidePostStats,
             CommentsAccessMode = createGame.CommentsAccessMode,
             AttributeSpecifications = createGame.AttributeSpecifications,
             IsRecruitmentOpen = !createGame.Draft,
@@ -384,7 +383,6 @@ internal partial class GameService : IGameService
             Info = updateGame.Info,
             HideDiceResult = updateGame.HideDiceResult,
             ShowPrivateMessages = updateGame.ShowPrivateMessages,
-            HidePostStats = updateGame.HidePostStats,
             CommentsAccessMode = updateGame.CommentsAccessMode,
             TagIds = tagIds
         };
