@@ -29,11 +29,15 @@ internal class GameInactivityProcessor : IGameInactivityProcessor
     private const string ClosureWarningMessage =
         "Три месяца в замороженном состоянии. Неделя на активацию. По прошествии срока игра будет переведена в закрытое состояние. Мастер в любой момент может снова начать эту игру.";
 
-    private static readonly TimeSpan InactivityThreshold = TimeSpan.FromDays(30);
+    // Silence and freeze are counted in calendar months, as the rules and the warnings word them:
+    // a game that last posted on the 15th is warned on the 15th of the next month. A day the later
+    // month lacks falls back to its last day, so a game silent since 31 January is warned on
+    // 28 February. The repository adds the months to the stored moment.
+    private const int InactivityMonths = 1;
+
+    private const int FrozenMonths = 3;
 
     private static readonly TimeSpan WarningGracePeriod = TimeSpan.FromDays(7);
-
-    private static readonly TimeSpan FrozenThreshold = TimeSpan.FromDays(90);
 
     public GameInactivityProcessor(
         IInactivityRepository inactivityRepository,
@@ -59,13 +63,13 @@ internal class GameInactivityProcessor : IGameInactivityProcessor
         // One reading of the clock: the cutoff and the stamp written on the game are the same moment.
         var now = _dateTimeProvider.Now;
         await ProcessAsync(
-            await _inactivityRepository.GetInactiveGamesToWarn(InactivityThreshold, now, ct),
+            await _inactivityRepository.GetInactiveGamesToWarn(InactivityMonths, now, ct),
             async gameId =>
             {
                 // Comment first, stamp second: a failed stamp repeats the warning, while a failed comment
                 // after the stamp would freeze the game in silence.
                 await CreateSystemComment(gameId, InactivityWarningMessage, now);
-                return await _inactivityRepository.SetInactivityWarning(gameId, InactivityThreshold, now, ct);
+                return await _inactivityRepository.SetInactivityWarning(gameId, InactivityMonths, now, ct);
             },
             gameId => _eventProducer.SendAsync(EventType.GameInactivityWarning, gameId));
     }
@@ -85,7 +89,7 @@ internal class GameInactivityProcessor : IGameInactivityProcessor
     {
         var now = _dateTimeProvider.Now;
         await ProcessAsync(
-            await _inactivityRepository.GetFrozenGamesToWarn(FrozenThreshold, now, ct),
+            await _inactivityRepository.GetFrozenGamesToWarn(FrozenMonths, now, ct),
             async gameId =>
             {
                 // Comment before stamp, as above.

@@ -1,3 +1,4 @@
+using System.Globalization;
 using DM.Domain.Core.Enums;
 using DM.Domain.Game.Features.Inactivity;
 using DM.Infrastructure.Persistence;
@@ -30,14 +31,14 @@ public class InactivityRepositoryShould : IntegrationTestBase
         var gameId = await SeedActiveGameAsync(dbContext, lastPostUtc);
 
         var afterTheThreshold = await repository.GetInactiveGamesToWarn(
-            TimeSpan.FromDays(30), lastPostUtc.AddDays(31));
+            1, lastPostUtc.AddMonths(1).AddDays(1));
         var beforeTheThreshold = await repository.GetInactiveGamesToWarn(
-            TimeSpan.FromDays(30), lastPostUtc.AddDays(29));
+            1, lastPostUtc.AddMonths(1).AddDays(-1));
 
         afterTheThreshold.Should().Contain(gameId,
-            "thirty-one days of silence have passed at the moment the pass was given");
+            "a month and a day of silence have passed at the moment the pass was given");
         beforeTheThreshold.Should().NotContain(gameId,
-            "twenty-nine days is inside the threshold, and the same moment decides both ways");
+            "a day short of a month is inside the threshold, and the same moment decides both ways");
     }
 
     // The selected state is carried into the WHERE of the write, which checks it at the moment of
@@ -85,10 +86,10 @@ public class InactivityRepositoryShould : IntegrationTestBase
         // A moment with no sub-microsecond part: PostgreSQL stores microseconds, and
         // the stamp is compared with what was handed in.
         var now = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
-        var threshold = TimeSpan.FromDays(30);
+        const int months = 1;
         var gameId = await SeedActiveGameAsync(dbContext, now.AddDays(-31));
 
-        var selected = await repository.GetInactiveGamesToWarn(threshold, now);
+        var selected = await repository.GetInactiveGamesToWarn(months, now);
         selected.Should().Contain(gameId, "a month of silence has passed");
 
         // The master posts, between the selection and the write the pass makes off
@@ -99,7 +100,7 @@ public class InactivityRepositoryShould : IntegrationTestBase
                 .SetProperty(g => g.LastPostCreatedUtc, now)
                 .SetProperty(g => g.InactivityWarningUtc, (DateTimeOffset?)null));
 
-        var warned = await repository.SetInactivityWarning(gameId, threshold, now);
+        var warned = await repository.SetInactivityWarning(gameId, months, now);
 
         warned.Should().BeFalse("the game the pass selected is not the game the write found");
         var game = await dbContext.Set<DbGame>().AsNoTracking().FirstAsync(g => g.GameId == gameId);
@@ -119,14 +120,73 @@ public class InactivityRepositoryShould : IntegrationTestBase
         // A moment with no sub-microsecond part: PostgreSQL stores microseconds, and
         // the stamp is compared with what was handed in.
         var now = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
-        var threshold = TimeSpan.FromDays(30);
         var gameId = await SeedActiveGameAsync(dbContext, now.AddDays(-31));
 
-        var warned = await repository.SetInactivityWarning(gameId, threshold, now);
+        var warned = await repository.SetInactivityWarning(gameId, 1, now);
 
         warned.Should().BeTrue();
         var game = await dbContext.Set<DbGame>().AsNoTracking().FirstAsync(g => g.GameId == gameId);
         game.InactivityWarningUtc.Should().Be(now, "the pass stamps the moment it ran at");
+    }
+
+    // A calendar month counts forward from the last post, and a day the later month lacks falls
+    // back to its last day: a game that last posted on 29, 30 or 31 January is due on 28 February,
+    // as is one that posted on 28 January, and in a leap year on 29 February.
+    [Theory]
+    [InlineData("2026-01-31T10:00:00Z", "2026-02-28T10:00:00Z")]
+    [InlineData("2026-01-30T10:00:00Z", "2026-02-28T10:00:00Z")]
+    [InlineData("2026-01-29T10:00:00Z", "2026-02-28T10:00:00Z")]
+    [InlineData("2026-01-28T10:00:00Z", "2026-02-28T10:00:00Z")]
+    [InlineData("2028-01-31T10:00:00Z", "2028-02-29T10:00:00Z")]
+    [InlineData("2028-01-29T10:00:00Z", "2028-02-29T10:00:00Z")]
+    public async Task WarnAGameSilentForACalendarMonthOnTheSameDayOrTheLastDayOfAShorterMonth(
+        string lastPost, string due)
+    {
+        using var scope = DatabaseFixture.Factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IInactivityRepository>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<DmDbContext>();
+
+        var dueUtc = DateTimeOffset.Parse(due, CultureInfo.InvariantCulture);
+        var gameId = await SeedActiveGameAsync(dbContext, DateTimeOffset.Parse(lastPost, CultureInfo.InvariantCulture));
+
+        var justBefore = await repository.GetInactiveGamesToWarn(1, dueUtc.AddMinutes(-1));
+        var justAfter = await repository.GetInactiveGamesToWarn(1, dueUtc.AddMinutes(1));
+
+        justBefore.Should().NotContain(gameId, "the month since the last post has not run out yet");
+        justAfter.Should().Contain(gameId, "the month since the last post has run out");
+
+        (await repository.SetInactivityWarning(gameId, 1, dueUtc.AddMinutes(-1))).Should().BeFalse(
+            "the write measures the same month as the selection");
+        (await repository.SetInactivityWarning(gameId, 1, dueUtc.AddMinutes(1))).Should().BeTrue();
+    }
+
+    // The freeze is counted the same way: three calendar months forward from the day it froze.
+    [Theory]
+    [InlineData("2026-11-30T10:00:00Z", "2027-02-28T10:00:00Z")]
+    [InlineData("2027-11-30T10:00:00Z", "2028-02-29T10:00:00Z")]
+    [InlineData("2026-01-31T10:00:00Z", "2026-04-30T10:00:00Z")]
+    public async Task WarnAGameFrozenForThreeCalendarMonthsOnTheSameDayOrTheLastDayOfAShorterMonth(
+        string frozen, string due)
+    {
+        using var scope = DatabaseFixture.Factory.Services.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IInactivityRepository>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<DmDbContext>();
+
+        var frozenUtc = DateTimeOffset.Parse(frozen, CultureInfo.InvariantCulture);
+        var dueUtc = DateTimeOffset.Parse(due, CultureInfo.InvariantCulture);
+        var gameId = await SeedActiveGameAsync(dbContext, frozenUtc.AddMonths(-1));
+        await dbContext.Set<DbGame>()
+            .Where(g => g.GameId == gameId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(g => g.Status, ModuleStatus.Closed)
+                .SetProperty(g => g.ClosedReason, ClosedReason.Frozen)
+                .SetProperty(g => g.ClosedUtc, frozenUtc));
+
+        var justBefore = await repository.GetFrozenGamesToWarn(3, dueUtc.AddMinutes(-1));
+        var justAfter = await repository.GetFrozenGamesToWarn(3, dueUtc.AddMinutes(1));
+
+        justBefore.Should().NotContain(gameId, "three months since the freeze have not run out yet");
+        justAfter.Should().Contain(gameId, "three months since the freeze have run out");
     }
 
     private static Task StampInactivityWarningAsync(
