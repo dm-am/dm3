@@ -1,5 +1,7 @@
+import type { Page } from "@playwright/test";
+
 import { expect } from "../../fixtures/auth";
-import { test } from "../../fixtures/roles";
+import { test, type Role, type Target } from "../../fixtures/roles";
 
 /**
  * What only a browser has: the undo history of the BBCode field and the
@@ -12,17 +14,25 @@ import { test } from "../../fixtures/roles";
 const TOPIC = "/forum/general/5";
 const EDITOR = "main#main .bbcode-editor-wrapper";
 
+/** Opens the topic as a user and waits for the editor of its comment form. */
+const openTopicEditor = async (
+  openAs: (role: Role, width: number, target: Target) => Promise<Page>,
+) => {
+  const page = await openAs("user", 1920, {
+    path: TOPIC,
+    roles: ["user"],
+    ready: EDITOR,
+  });
+  const editor = page.locator(EDITOR).first();
+  await expect(editor).toBeVisible({ timeout: 15000 });
+  return { page, editor };
+};
+
 test.describe("The history and the clipboard of the editor", () => {
   test("Ctrl+Z after a tag gives back the text before it", async ({
     openAs,
   }) => {
-    const page = await openAs("user", 1920, {
-      path: TOPIC,
-      roles: ["user"],
-      ready: EDITOR,
-    });
-    const editor = page.locator(EDITOR).first();
-    await expect(editor).toBeVisible({ timeout: 15000 });
+    const { editor } = await openTopicEditor(openAs);
     await editor.getByRole("button", { name: "Режим BBCode" }).click();
     const field = editor.locator(".bbcode-textarea");
     await field.click();
@@ -52,13 +62,7 @@ test.describe("The history and the clipboard of the editor", () => {
   test('a copied "one", blank line, "two" pastes with the blank line', async ({
     openAs,
   }) => {
-    const page = await openAs("user", 1920, {
-      path: TOPIC,
-      roles: ["user"],
-      ready: EDITOR,
-    });
-    const editor = page.locator(EDITOR).first();
-    await expect(editor).toBeVisible({ timeout: 15000 });
+    const { page, editor } = await openTopicEditor(openAs);
     const visual = editor.locator(".wysiwyg-content [contenteditable='true']");
     await visual.click();
     await page.keyboard.type("one");
