@@ -6,14 +6,11 @@ using DM.Domain.Community.Features.Awards;
 using DM.Domain.Community.Tests.Authorization;
 using DM.Domain.Core.Enums;
 using DM.Domain.Core.Events;
-using DM.Domain.Core.Exceptions;
 using DM.Domain.Core.Identity;
 using DM.Domain.Core.Users;
-using DM.Testing;
 using DM.Testing.Dsl;
 using AwesomeAssertions;
 using FluentValidation;
-using NSubstitute;
 using Xunit;
 
 namespace DM.Domain.Community.Tests.Features.Awards;
@@ -22,11 +19,11 @@ namespace DM.Domain.Community.Tests.Features.Awards;
 /// The service decides who manages the catalog and grants awards, not only the role attribute on
 /// the controller: an action moved to another controller keeps its rule.
 /// </summary>
-public class AwardServiceShould : UnitTestBase
+public class AwardServiceShould : SeniorModerationOnlyServiceShould<IAwardService, AwardServiceShould>, ISeniorModerationActions<IAwardService>
 {
     private readonly IAwardRepository repository = Mock<IAwardRepository>();
 
-    private AwardService ServiceFor(UserRole role) => new(
+    protected override IAwardService ServiceFor(UserRole role) => new AwardService(
         new ResolverIntentionManager<AwardIntention>(
             new AwardIntentionResolver(), Create.User().WithRole(role).Please()),
         repository,
@@ -38,7 +35,7 @@ public class AwardServiceShould : UnitTestBase
         new InlineValidator<CreateContestSeries>(),
         new InlineValidator<UpdateContestSeries>());
 
-    private static readonly Dictionary<string, Func<AwardService, Task>> Actions = new()
+    public static IReadOnlyDictionary<string, Func<IAwardService, Task>> Actions { get; } = new Dictionary<string, Func<IAwardService, Task>>
     {
         ["full type catalog"] = s => s.GetTypesAsync(includeInactive: true),
         ["full series catalog"] = s => s.GetSeriesAsync(includeInactive: true),
@@ -53,27 +50,7 @@ public class AwardServiceShould : UnitTestBase
         ["revoke"] = s => s.RevokeAsync(Guid.NewGuid()),
     };
 
-    public static TheoryData<string> ModerationActions => new(Actions.Keys);
-
-    [Theory]
-    [MemberData(nameof(ModerationActions))]
-    public async Task RefuseAModeratorBeforeTouchingTheCatalog(string action)
-    {
-        var act = () => Actions[action](ServiceFor(UserRole.Moderator));
-
-        await act.Should().ThrowAsync<IntentionManagerException>();
-        repository.ReceivedCalls().Should().BeEmpty();
-    }
-
-    [Theory]
-    [MemberData(nameof(ModerationActions))]
-    public async Task LetASeniorModeratorThrough(string action)
-    {
-        var act = () => Actions[action](ServiceFor(UserRole.SeniorModerator));
-
-        // What follows the check (a missing row, an unknown icon) is not the subject here.
-        await act.Should().NotThrowAsync<IntentionManagerException>();
-    }
+    protected override object Repository => repository;
 
     [Fact]
     public async Task ShowTheActiveCatalogToAnybody()
