@@ -19,6 +19,8 @@ public class GameAccessibilityFiltersShould
 {
     private static readonly Guid Stranger = Guid.NewGuid();
 
+    private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
     private static readonly Guid Master = Guid.NewGuid();
 
     private static readonly Guid Reader = Guid.NewGuid();
@@ -47,7 +49,7 @@ public class GameAccessibilityFiltersShould
     {
         var games = new[] { Game(status, premoderationStatus, draftVisibility) }.AsQueryable();
 
-        var listed = games.Any(GameAccessibilityFilters.GameAvailable(Stranger));
+        var listed = games.Any(GameAccessibilityFilters.GameAvailable(Stranger, Now));
 
         listed.Should().Be(ModuleVisibility.IsPubliclyVisible(status, premoderationStatus, draftVisibility));
     }
@@ -94,7 +96,7 @@ public class GameAccessibilityFiltersShould
         var games = new[] { Game(status, premoderationStatus, draftVisibility) }.AsQueryable();
 
         var listed = games.Any(GameAccessibilityFilters.GameAvailable(
-            Stranger, mayJudgePremoderation: true));
+            Stranger, Now, mayJudgePremoderation: true));
 
         listed.Should().Be(
             PremoderationAccess.IsPending(premoderationStatus) ||
@@ -110,7 +112,7 @@ public class GameAccessibilityFiltersShould
             Game(ModuleStatus.Draft, PremoderationStatus.Approved, DraftVisibility.Private)
         }.AsQueryable();
 
-        draft.Any(GameAccessibilityFilters.GameAvailable(Stranger, mayJudgePremoderation: true))
+        draft.Any(GameAccessibilityFilters.GameAvailable(Stranger, Now, mayJudgePremoderation: true))
             .Should().BeFalse();
     }
 
@@ -126,7 +128,7 @@ public class GameAccessibilityFiltersShould
         game.IsRemoved = true;
 
         new[] { game }.AsQueryable()
-            .Any(GameAccessibilityFilters.GameAvailable(Stranger, mayJudgePremoderation: true))
+            .Any(GameAccessibilityFilters.GameAvailable(Stranger, Now, mayJudgePremoderation: true))
             .Should().BeFalse();
     }
 
@@ -142,8 +144,8 @@ public class GameAccessibilityFiltersShould
     {
         var games = new[] { Game(status, premoderationStatus, draftVisibility) }.AsQueryable();
 
-        games.Any(GameAccessibilityFilters.GameAvailable(Stranger, mayJudgePremoderation: false))
-            .Should().Be(games.Any(GameAccessibilityFilters.GameAvailable(Stranger)));
+        games.Any(GameAccessibilityFilters.GameAvailable(Stranger, Now, mayJudgePremoderation: false))
+            .Should().Be(games.Any(GameAccessibilityFilters.GameAvailable(Stranger, Now)));
     }
 
     /// <summary>
@@ -258,7 +260,7 @@ public class GameAccessibilityFiltersShould
             Game(ModuleStatus.Active, PremoderationStatus.Approved, DraftVisibility.Public, Stranger)
         }.AsQueryable();
 
-        var listed = games.Any(GameAccessibilityFilters.GameAvailable(Stranger));
+        var listed = games.Any(GameAccessibilityFilters.GameAvailable(Stranger, Now));
 
         // The blacklist closes writing, not reading: GameIntentionResolver.Read opens the page.
         listed.Should().BeTrue();

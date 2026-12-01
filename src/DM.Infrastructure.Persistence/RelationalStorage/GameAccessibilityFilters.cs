@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Linq.Expressions;
+using DM.Domain.Core.Configuration;
 using DM.Domain.Core.Enums;
 using DM.Infrastructure.Persistence.Shared.Queries;
 using DbGame = DM.Infrastructure.Persistence.Entities.Game.Game;
@@ -33,28 +34,34 @@ public static class GameAccessibilityFilters
     /// Game is accessible for user
     /// </summary>
     /// <param name="userId">Reader</param>
+    /// <param name="now">The moment an invitation of the reader is judged pending at</param>
     /// <param name="mayJudgePremoderation">
     /// Whether the reader holds the rank that passes premoderation verdicts
     /// (<see cref="DM.Domain.Core.Authorization.PremoderationAccess.MayJudgePremoderation" />).
     /// Opens games awaiting a verdict and nothing else; false for every list read.
     /// </param>
     public static Expression<Func<DbGame, bool>> GameAvailable(
-        Guid userId, bool mayJudgePremoderation = false) => ExpressionSplicer.Expand<Func<DbGame, bool>>(game =>
-        !game.IsRemoved &&
-        (
-            game.MasterId == userId ||
-            game.Assistants.Any(a => a.UserId == userId) ||
-            game.MentorId == userId ||
-            (mayJudgePremoderation && AwaitingVerdict.Splice(game)) ||
-            // A pending invitation (player, reader, or assistant)
-            game.Tokens.Any(t =>
-                t.UserId == userId &&
-                !t.IsRemoved &&
-                (t.Type == TokenType.GamePlayerInvitation ||
-                 t.Type == TokenType.GameReaderInvitation ||
-                 t.Type == TokenType.GameAssistantInvitation)) ||
-            PubliclyVisible.Splice(game)
-        ));
+        Guid userId, DateTimeOffset now, bool mayJudgePremoderation = false)
+    {
+        var pendingSince = InvitationPolicy.PendingSince(now);
+        return ExpressionSplicer.Expand<Func<DbGame, bool>>(game =>
+            !game.IsRemoved &&
+            (
+                game.MasterId == userId ||
+                game.Assistants.Any(a => a.UserId == userId) ||
+                game.MentorId == userId ||
+                (mayJudgePremoderation && AwaitingVerdict.Splice(game)) ||
+                // A pending invitation (player, reader, or assistant)
+                game.Tokens.Any(t =>
+                    t.UserId == userId &&
+                    !t.IsRemoved &&
+                    t.CreatedUtc >= pendingSince &&
+                    (t.Type == TokenType.GamePlayerInvitation ||
+                     t.Type == TokenType.GameReaderInvitation ||
+                     t.Type == TokenType.GameAssistantInvitation)) ||
+                PubliclyVisible.Splice(game)
+            ));
+    }
 
     /// <summary>
     /// Room is accessible for user

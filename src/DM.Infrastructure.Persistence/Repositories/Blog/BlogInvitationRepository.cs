@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DM.Domain.Blog.Features.Blogs;
 using DM.Domain.Blog.Features.Invitations;
+using DM.Domain.Core.Abstractions;
 using DM.Domain.Core.Configuration;
 using DM.Domain.Core.Dto;
 using DM.Domain.Core.Enums;
@@ -17,10 +18,12 @@ namespace DM.Infrastructure.Persistence.Repositories.Blog;
 internal class BlogInvitationRepository : IBlogInvitationRepository
 {
     private readonly DmDbContext _dbContext;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
-    public BlogInvitationRepository(DmDbContext dbContext)
+    public BlogInvitationRepository(DmDbContext dbContext, IDateTimeProvider dateTimeProvider)
     {
         _dbContext = dbContext;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     /// <inheritdoc />
@@ -121,9 +124,11 @@ internal class BlogInvitationRepository : IBlogInvitationRepository
     /// <inheritdoc />
     public async Task<IEnumerable<BlogInvitation>> GetPendingInvitations(Guid blogId, CancellationToken ct = default)
     {
+        var pendingSince = InvitationPolicy.PendingSince(_dateTimeProvider.Now);
         var data = await ProjectInvitations(_dbContext.Tokens
                 .TagWith("DM.BlogInvitation.GetPendingInvitations")
                 .Where(t => !t.IsRemoved &&
+                            t.CreatedUtc >= pendingSince &&
                             t.EntityId == blogId &&
                             (t.Type == TokenType.BlogAssistantInvitation || t.Type == TokenType.BlogReaderInvitation)))
             .OrderByDescending(d => d.CreatedUtc)
@@ -135,9 +140,12 @@ internal class BlogInvitationRepository : IBlogInvitationRepository
     /// <inheritdoc />
     public async Task<IEnumerable<BlogInvitation>> GetUserPendingInvitations(Guid userId, CancellationToken ct = default)
     {
+        // An expired invitation stays stored for a while and is listed nowhere.
+        var pendingSince = InvitationPolicy.PendingSince(_dateTimeProvider.Now);
         var data = await ProjectInvitations(_dbContext.Tokens
                 .TagWith("DM.BlogInvitation.GetUserPendingInvitations")
                 .Where(t => !t.IsRemoved &&
+                            t.CreatedUtc >= pendingSince &&
                             t.UserId == userId &&
                             (t.Type == TokenType.BlogAssistantInvitation || t.Type == TokenType.BlogReaderInvitation)))
             .OrderByDescending(d => d.CreatedUtc)

@@ -20,7 +20,7 @@ internal class TokenMaintenanceRepository : ITokenMaintenanceRepository
     /// Token is soft-deletable, so the global filter is already "NOT IsRemoved"
     /// and the predicate composed with it read "NOT IsRemoved AND (IsRemoved OR
     /// older than the cutoff)" — no withdrawn token could ever match, and they
-    /// sat in the table until the age clause caught them a week later.
+    /// sat in the table until the age clause caught them at the end of the term.
     /// </remarks>
     public Task<int> DeleteWithdrawnOrIssuedBefore(
         DateTimeOffset issuedBefore, CancellationToken cancellationToken = default) =>

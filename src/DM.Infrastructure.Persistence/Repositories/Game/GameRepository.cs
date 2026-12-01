@@ -157,7 +157,7 @@ internal partial class GameRepository : IGameRepository
         var games = _dbContext.Games.AsQueryable();
         games = moderationScope
             ? games.Where(g => !g.IsRemoved)
-            : games.Where(GameAccessibilityFilters.GameAvailable(viewerId, mayJudgePremoderation));
+            : games.Where(GameAccessibilityFilters.GameAvailable(viewerId, _dateTimeProvider.Now, mayJudgePremoderation));
 
         var game = await games
             .Where(addressing)
@@ -186,7 +186,7 @@ internal partial class GameRepository : IGameRepository
         // callers of this throw away.
         return _dbContext.Games
             .TagWith("DM.Game.FindIdByPublicId")
-            .Where(GameAccessibilityFilters.GameAvailable(userId, mayJudgePremoderation))
+            .Where(GameAccessibilityFilters.GameAvailable(userId, _dateTimeProvider.Now, mayJudgePremoderation))
             .Where(g => g.PublicId == publicId)
             .Select(g => (Guid?)g.GameId)
             .FirstOrDefaultAsync(ct);
@@ -204,7 +204,7 @@ internal partial class GameRepository : IGameRepository
         Expression<Func<DbGame, bool>> predicate, Guid userId, bool mayJudgePremoderation, CancellationToken ct)
     {
         var game = await _dbContext.Games
-            .Where(GameAccessibilityFilters.GameAvailable(userId, mayJudgePremoderation))
+            .Where(GameAccessibilityFilters.GameAvailable(userId, _dateTimeProvider.Now, mayJudgePremoderation))
             .Where(predicate)
             .ProjectToGame()
             .AsSplitQuery()
@@ -230,7 +230,7 @@ internal partial class GameRepository : IGameRepository
             return Array.Empty<GameDto>();
 
         var games = await _dbContext.Games
-            .Where(GameAccessibilityFilters.GameAvailable(userId))
+            .Where(GameAccessibilityFilters.GameAvailable(userId, _dateTimeProvider.Now))
             .Where(g => gameIdList.Contains(g.GameId))
             .ProjectToGame()
             .AsSplitQuery()

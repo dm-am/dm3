@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using DM.Domain.Blog.Features.Blogs;
+using DM.Domain.Core.Configuration;
 using DM.Domain.Core.Dto;
 using BlogDto = DM.Domain.Blog.Features.Blogs.Blog;
 using DM.Domain.Core.Enums;
@@ -34,7 +35,7 @@ internal partial class BlogRepository
 
         var blogs = await orderedQuery
             .Page(paging)
-            .ProjectToBlog()
+            .ProjectToBlog(_dateTimeProvider.Now)
             .AsSplitQuery()
             .ToListAsync(ct);
 
@@ -46,7 +47,7 @@ internal partial class BlogRepository
     {
         var query = _dbContext.Blogs
             .TagWith("DM.Blog.ListPublic");
-        query = WhereVisible(query, filter);
+        query = WhereVisible(query, filter, InvitationPolicy.PendingSince(_dateTimeProvider.Now));
         query = WhereInStatus(query, filter);
         query = WhereHostedBy(query, filter);
         query = WhereSearched(query, filter);
@@ -58,7 +59,9 @@ internal partial class BlogRepository
     /// What the list may show at all: no removed blog and no private draft, none
     /// of the owners the viewer hides, and the premoderation gate.
     /// </summary>
-    private static IQueryable<DbBlog> WhereVisible(IQueryable<DbBlog> query, BlogFilter filter)
+    /// <param name="pendingSince">Earliest creation of an invitation still pending (InvitationPolicy)</param>
+    private static IQueryable<DbBlog> WhereVisible(
+        IQueryable<DbBlog> query, BlogFilter filter, DateTimeOffset pendingSince)
     {
         var excludeOwnerIds = filter.ExcludeOwnerIds;
         var currentUserId = filter.CurrentUserId;
@@ -83,6 +86,7 @@ internal partial class BlogRepository
                 b.MentorId == currentUserId ||
                 b.Assistants.Any(a => a.UserId == currentUserId) ||
                 b.Tokens.Any(t => t.UserId == currentUserId && !t.IsRemoved &&
+                    t.CreatedUtc >= pendingSince &&
                     (t.Type == TokenType.BlogAssistantInvitation ||
                      t.Type == TokenType.BlogReaderInvitation)));
 

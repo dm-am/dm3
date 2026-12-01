@@ -91,8 +91,10 @@ public class RemovedAuthorRowsShould
             .SelectMany(type => type.GetMethods(
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
             .Where(method => method.Name.StartsWith("ProjectTo", StringComparison.Ordinal))
-            .Where(method => method.GetParameters() is [{ ParameterType.IsGenericType: true } source] &&
-                             source.ParameterType.GetGenericTypeDefinition() == typeof(IQueryable<>))
+            // A projection may also take the moment it judges by (BlogMappers.ProjectToBlog takes one).
+            .Where(method => method.GetParameters() is [{ ParameterType.IsGenericType: true } source, .. var rest] &&
+                             source.ParameterType.GetGenericTypeDefinition() == typeof(IQueryable<>) &&
+                             rest.All(parameter => parameter.ParameterType == typeof(DateTimeOffset)))
             .ToDictionary(method => $"{method.DeclaringType!.Name}.{method.Name}");
 
     private static string Statement(DmDbContext probe, MethodInfo projection)
@@ -101,7 +103,8 @@ public class RemovedAuthorRowsShould
         var set = typeof(DbContext).GetMethod(nameof(DbContext.Set), Type.EmptyTypes)!
             .MakeGenericMethod(entity)
             .Invoke(probe, null)!;
-        var query = (IQueryable)projection.Invoke(null, [set])!;
+        object[] arguments = [set, .. projection.GetParameters().Skip(1).Select(_ => (object)DateTimeOffset.UnixEpoch)];
+        var query = (IQueryable)projection.Invoke(null, arguments)!;
         return query.ToQueryString();
     }
 

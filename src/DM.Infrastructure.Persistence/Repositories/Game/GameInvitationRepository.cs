@@ -4,6 +4,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
+using DM.Domain.Core.Abstractions;
 using DM.Domain.Core.Configuration;
 using DM.Domain.Core.Dto;
 using DM.Domain.Core.Enums;
@@ -22,10 +23,12 @@ namespace DM.Infrastructure.Persistence.Repositories.Game;
 internal class GameInvitationRepository : IGameInvitationRepository
 {
     private readonly DmDbContext _dbContext;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
-    public GameInvitationRepository(DmDbContext dbContext)
+    public GameInvitationRepository(DmDbContext dbContext, IDateTimeProvider dateTimeProvider)
     {
         _dbContext = dbContext;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     /// <inheritdoc />
@@ -212,11 +215,14 @@ internal class GameInvitationRepository : IGameInvitationRepository
             .ToListAsync(ct);
     }
 
+    // The invitations still open: an expired one stays stored for a while and is listed nowhere.
     private IQueryable<Token> GetGameInvitationsQuery()
     {
+        var pendingSince = InvitationPolicy.PendingSince(_dateTimeProvider.Now);
         return _dbContext.Tokens
             .TagWith("DM.GameInvitation.Query")
             .Where(t => !t.IsRemoved &&
+                t.CreatedUtc >= pendingSince &&
                 (t.Type == TokenType.GameAssistantInvitation ||
                  t.Type == TokenType.GamePlayerInvitation ||
                  t.Type == TokenType.GameReaderInvitation));
