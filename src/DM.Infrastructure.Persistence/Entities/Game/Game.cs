@@ -87,6 +87,12 @@ public class Game : ISoftDeletable
     public DateTimeOffset? ClosedUtc { get; set; }
 
     /// <summary>
+    /// When the game was last finished; a reopening clears ClosedUtc and keeps this,
+    /// so a finish with no post since returns to it
+    /// </summary>
+    public DateTimeOffset? LastFinishedUtc { get; set; }
+
+    /// <summary>
     /// When the last post was created (denormalized for inactivity tracking)
     /// </summary>
     public DateTimeOffset? LastPostCreatedUtc { get; set; }

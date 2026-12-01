@@ -607,6 +607,7 @@ namespace DM.Infrastructure.Persistence.Migrations
                     RecruitmentStartedUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     RecruitmentCount = table.Column<int>(type: "integer", nullable: false),
                     ClosedUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    LastFinishedUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     LastPostCreatedUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     InactivityWarningUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     ClosureWarningUtc = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),

@@ -34,7 +34,8 @@ internal partial class GameService
         // Legality first: an illegal move is 400 whether or not the caller could make a legal one.
         var change = ModuleStatusPolicy.Resolve(
             transition,
-            new ModuleLifecycle(game.Status, game.ClosedReason, game.ActivatedUtc, game.ClosedUtc),
+            new ModuleLifecycle(game.Status, game.ClosedReason, game.ActivatedUtc, game.ClosedUtc,
+                game.LastFinishedUtc, game.LastPostCreatedUtc),
             now);
         _intentionManager.ThrowIfForbidden(intention, game);
 
@@ -45,6 +46,7 @@ internal partial class GameService
             ClosedReason = change.ClosedReason,
             ClosedUtc = change.ClosedUtc,
             ClearClosedUtc = change.ClearClosedUtc,
+            LastFinishedUtc = change.LastFinishedUtc,
             ActivatedUtc = change.ActivatedUtc,
             // A game that closes stops looking for players.
             IsRecruitmentOpen = change.Status == ModuleStatus.Closed ? false : (bool?)null

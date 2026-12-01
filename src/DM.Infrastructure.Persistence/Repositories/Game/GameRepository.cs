@@ -393,6 +393,9 @@ internal partial class GameRepository : IGameRepository
         if (updateGame.ClearClosedUtc)
             game.ClosedUtc = null;
 
+        if (updateGame.LastFinishedUtc.HasValue)
+            game.LastFinishedUtc = updateGame.LastFinishedUtc.Value;
+
         if (updateGame.SetMentorId)
             game.MentorId = updateGame.MentorId;
     }

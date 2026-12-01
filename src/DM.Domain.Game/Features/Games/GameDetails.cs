@@ -44,6 +44,16 @@ public class GameDetails : Game
     public DateTimeOffset? LastMasterPostUtc { get; set; }
 
     /// <summary>
+    /// When the game was last finished, kept through a reopening
+    /// </summary>
+    public DateTimeOffset? LastFinishedUtc { get; set; }
+
+    /// <summary>
+    /// When the latest post of the game was created
+    /// </summary>
+    public DateTimeOffset? LastPostCreatedUtc { get; set; }
+
+    /// <summary>
     /// Some room of the game has dice enabled
     /// </summary>
     public bool DiceSupported { get; set; }
