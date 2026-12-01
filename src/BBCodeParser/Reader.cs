@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using BBCodeParser.Nodes;
 using BBCodeParser.Tags;
 
 namespace BBCodeParser
@@ -33,6 +34,16 @@ namespace BBCodeParser
 
         private int position;
         private TagResult pending;
+
+        // DM3 addition: the closing tokens the grammar did not accept, see RejectedClosings.
+        private readonly List<UnmatchedClosing> rejectedClosings = new List<UnmatchedClosing>();
+
+        /// <summary>
+        /// The closing tokens of a known name the grammar did not accept, such as
+        /// <c>[/private="x"]</c>: read as text, and reported so that a check can name
+        /// them. Nothing inside a block shown as written is a token.
+        /// </summary>
+        internal IReadOnlyList<UnmatchedClosing> RejectedClosings => rejectedClosings;
 
         public Reader(string input, Tag[] tags)
         {
@@ -104,10 +115,11 @@ namespace BBCodeParser
         /// just opened: everything up to the block's own closing tag, none of it
         /// markup. False, with nothing read, when no such closing tag follows.
         /// </summary>
-        internal bool TryReadVerbatim(Tag tag, out TagResult content, out string closer)
+        internal bool TryReadVerbatim(Tag tag, out TagResult content, out string closer, out int closerAt)
         {
             var name = AsciiLower(tag.Name);
             var closingAt = FindClosing(name, position);
+            closerAt = closingAt;
             if (closingAt < 0)
             {
                 content = null;
@@ -196,13 +208,17 @@ namespace BBCodeParser
             end = bracket;
             var nameStart = bracket + 2;
             var nameEnd = LettersEnd(nameStart);
-            if (nameEnd == nameStart || nameEnd >= input.Length || input[nameEnd] != ']')
+            if (nameEnd == nameStart || !IsTokenEnd(nameEnd) ||
+                !tagsByName.TryGetValue(AsciiLower(input.Substring(nameStart, nameEnd - nameStart)), out var tag))
             {
                 return null;
             }
 
-            if (!tagsByName.TryGetValue(AsciiLower(input.Substring(nameStart, nameEnd - nameStart)), out var tag))
+            // DM3 addition: a closing token by the token rule that the grammar
+            // does not take, [/b="x"] or [/private x], is text, and reported.
+            if (nameEnd >= input.Length || input[nameEnd] != ']')
             {
+                rejectedClosings.Add(new UnmatchedClosing(tag, bracket, misspelled: true));
                 return null;
             }
 
@@ -210,6 +226,7 @@ namespace BBCodeParser
             return new TagResult
             {
                 TagType = TagType.Close,
+                Index = bracket,
                 Tag = tag,
                 Text = input.Substring(bracket, end - bracket)
             };
@@ -241,6 +258,7 @@ namespace BBCodeParser
             return new TagResult
             {
                 TagType = TagType.Open,
+                Index = bracket,
                 Tag = tag,
                 Text = input.Substring(bracket, end - bracket),
                 AttributeValue = attribute,

@@ -7,7 +7,7 @@ namespace DM.Domain.Game.Features.Games;
 /// <inheritdoc />
 internal class UpdateGameValidator : AbstractValidator<UpdateGame>
 {
-    public UpdateGameValidator()
+    public UpdateGameValidator(IHidingMarkupCheck hidingMarkup)
     {
         When(g => g.Title is not null, () =>
             RuleFor(g => g.Title)
@@ -32,8 +32,8 @@ internal class UpdateGameValidator : AbstractValidator<UpdateGame>
 
             // The Profile surface declares no [private].
             RuleFor(g => g.Info)
-                .Must(info => !PrivateBlockMarkup.ContainsPrivateMarkup(info))
-                .WithMessage(g => PrivateBlockMarkup.DescribeSurfaceRefusal(g.Info));
+                .Must(info => hidingMarkup.SurfaceRefusal(info) is null)
+                .WithMessage(g => hidingMarkup.SurfaceRefusal(g.Info)!);
         });
 
         // An integer outside the enum matches no mode the product reads; null keeps the stored one.

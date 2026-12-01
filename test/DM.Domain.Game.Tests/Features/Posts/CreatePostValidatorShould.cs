@@ -4,6 +4,7 @@ using DM.Domain.Core.Content;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Game.Features.Posts;
 using DM.Testing;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -18,7 +19,7 @@ public class CreatePostValidatorShould : UnitTestBase
     public CreatePostValidatorShould()
     {
         nestingLimit.IsWithinLimit(Arg.Any<string>()).Returns(true);
-        validator = new CreatePostValidator(nestingLimit);
+        validator = new CreatePostValidator(nestingLimit, MarkupChecks.HidingMarkup);
     }
 
     // Text the renderer will refuse is refused here, or it is stored and shows as nothing to

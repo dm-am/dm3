@@ -4,6 +4,7 @@ using DM.Domain.Core.Content;
 using DM.Domain.Core.Exceptions;
 using DM.Infrastructure.Persistence.Shared.Comments;
 using DM.Testing;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -18,7 +19,7 @@ public class UpdateCommentValidatorShould : UnitTestBase
     public UpdateCommentValidatorShould()
     {
         nestingLimit.IsWithinLimit(Arg.Any<string>()).Returns(true);
-        validator = new UpdateCommentValidator(nestingLimit);
+        validator = new UpdateCommentValidator(nestingLimit, MarkupChecks.HidingMarkup);
     }
 
     // An edit is how most unrenderable text would arrive, so the edit path refuses it too.

@@ -1,14 +1,18 @@
 namespace DM.Domain.Core.Content;
 
 /// <summary>
-/// The [private] block as the save path and the search read it.
+/// The [private] block as a text check reads it, and the words of every refusal
+/// of hiding markup.
 /// </summary>
 /// <remarks>
-/// The renderer reads the block by the grammar of the parser (BBCodeParser.Reader);
-/// a domain assembly references no parser, so the save path reads the same
-/// rules here, for the one tag it has to answer about. The two are held to the
-/// same rows of bbcodeGrammar.cases.ts by BbGrammarShould, and the rules are
-/// written down once, in BBCODE_RENDERING.md, section "Скрытый блок [private]":
+/// The renderer reads the block by the grammar of the parser (BBCodeParser.Reader),
+/// and the save path asks that tree (IHidingMarkupCheck). A domain assembly
+/// references no parser, so the paths that cut blocks out of a string, and the
+/// save path for a text too deep for a tree, read the same rules here, for the one
+/// tag they have to answer about. The text check is held to the tree by
+/// BbHidingMarkupCheckShould and to the rows of bbcodeGrammar.cases.ts by
+/// BbGrammarShould, and the rules are written down once, in BBCODE_RENDERING.md,
+/// section "Скрытый блок [private]":
 ///
 /// - every token <c>[private</c> followed by "]", "=", a whitespace character or
 ///   the end of the text is a hiding block;
@@ -87,7 +91,9 @@ public static class PrivateBlockMarkup
     /// editor's markup check points at the line before the text is sent.
     /// </remarks>
     public static string DescribeBalanceRefusal(string? source) =>
-        FindImbalance(Read(source))?.Message ?? "Скрытый блок написан неправильно.";
+        Read(source) is var text && FindImbalance(text) is { } found
+            ? Describe(found.Fault, text!, found.At)
+            : "Скрытый блок написан неправильно.";
 
     /// <summary>
     /// Where the spelling <see cref="DescribeBalanceRefusal"/> quotes begins, as an
@@ -139,9 +145,7 @@ public static class PrivateBlockMarkup
     {
         var text = Read(source);
         var found = FindPrivateMarkup(text);
-        return found < 0
-            ? SurfaceReason
-            : $"{SurfaceReason}: {SpellingAt(text!, found)}. Для примера оберните его в [{VerbatimTagName}].";
+        return found < 0 ? SurfaceReason : Describe(HidingMarkupFault.OffItsSurface, text!, found);
     }
 
     /// <summary>
@@ -224,24 +228,20 @@ public static class PrivateBlockMarkup
                     break;
 
                 case TokenKind.Opening or TokenKind.Closing when unclosedVerbatim:
-                    return new(token.Index, $"{SpellingAt(text, token.Index)} не станет примером: " +
-                           $"[{VerbatimTagName}] выше не закрыт тегом [/{VerbatimTagName}].");
+                    return new(token.Index, HidingMarkupFault.AfterUnclosedVerbatim);
 
                 case TokenKind.Opening when token.Broken:
-                    return new(token.Index, $"{SpellingAt(text, token.Index)} записан неверно, " +
-                           $"скрытый блок пишется [{TagName}=\"Имя\"] или [{TagName}].");
+                    return new(token.Index, HidingMarkupFault.Misspelled);
 
                 case TokenKind.Opening when opened >= 0:
-                    return new(token.Index, "Скрытый блок внутри скрытого не работает: " +
-                           $"{SpellingAt(text, token.Index)}. Закройте первый тегом [/{TagName}].");
+                    return new(token.Index, HidingMarkupFault.Nested);
 
                 case TokenKind.Opening:
                     opened = token.Index;
                     break;
 
                 case TokenKind.Closing when opened < 0:
-                    return new(token.Index, $"{SpellingAt(text, token.Index)} ничего не закрывает, " +
-                           $"уберите его или откройте [{TagName}] выше.");
+                    return new(token.Index, HidingMarkupFault.ClosesNothing);
 
                 case TokenKind.Closing:
                     opened = -1;
@@ -260,12 +260,44 @@ public static class PrivateBlockMarkup
         if (opened < 0) return null;
 
         return misspelledClosing >= 0
-            ? new(misspelledClosing, $"{SpellingAt(text, misspelledClosing)} не закрывает скрытый блок, " +
-                                     $"закрывает только [/{TagName}].")
-            : new(opened, $"Скрытый блок не закрыт: {SpellingAt(text, opened)}. Добавьте [/{TagName}].");
+            ? new(misspelledClosing, HidingMarkupFault.MisspelledClosing)
+            : new(opened, HidingMarkupFault.Unclosed);
     }
 
-    private readonly record struct Imbalance(int At, string Message);
+    private readonly record struct Imbalance(int At, HidingMarkupFault Fault);
+
+    /// <summary>
+    /// What to tell the author about one fault of the hiding markup: the spelling
+    /// at <paramref name="at"/> as it stands in <paramref name="text"/>, and how
+    /// to write it.
+    /// </summary>
+    /// <remarks>
+    /// The one wording of every refusal of the rule, whichever reading found the
+    /// fault: this text check or the check of the tree (IHidingMarkupCheck).
+    /// </remarks>
+    /// <param name="fault">What is wrong</param>
+    /// <param name="text">The text as the parser reads it (ParserInput)</param>
+    /// <param name="at">Where the spelling the refusal quotes begins in it</param>
+    public static string Describe(HidingMarkupFault fault, string text, int at)
+    {
+        var spelling = SpellingAt(text, at);
+        return fault switch
+        {
+            HidingMarkupFault.Unclosed => $"Скрытый блок не закрыт: {spelling}. Добавьте [/{TagName}].",
+            HidingMarkupFault.MisspelledClosing =>
+                $"{spelling} не закрывает скрытый блок, закрывает только [/{TagName}].",
+            HidingMarkupFault.ClosesNothing =>
+                $"{spelling} ничего не закрывает, уберите его или откройте [{TagName}] выше.",
+            HidingMarkupFault.Nested =>
+                $"Скрытый блок внутри скрытого не работает: {spelling}. Закройте первый тегом [/{TagName}].",
+            HidingMarkupFault.AfterUnclosedVerbatim =>
+                $"{spelling} не станет примером: [{VerbatimTagName}] выше не закрыт тегом [/{VerbatimTagName}].",
+            HidingMarkupFault.Misspelled =>
+                $"{spelling} записан неверно, скрытый блок пишется [{TagName}=\"Имя\"] или [{TagName}].",
+            HidingMarkupFault.OffItsSurface => $"{SurfaceReason}: {spelling}. Для примера оберните его в [{VerbatimTagName}].",
+            _ => throw new ArgumentOutOfRangeException(nameof(fault), fault, null)
+        };
+    }
 
     // Where the first piece of hiding markup stands, a closing tag of any spelling included, or -1
     // when there is none.
@@ -521,4 +553,32 @@ public static class PrivateBlockMarkup
     private const string VerbatimOpeningTag = "[" + VerbatimTagName + "]";
 
     private const string VerbatimClosingTag = "[/" + VerbatimTagName + "]";
+}
+
+/// <summary>
+/// What is wrong with the hiding markup of a text, one per spelling the save path
+/// refuses (BBCODE_RENDERING.md, "Правило безопасного отказа").
+/// </summary>
+public enum HidingMarkupFault
+{
+    /// <summary>A block left open.</summary>
+    Unclosed,
+
+    /// <summary>A block left open, past a closing tag spelled wrong that the author meant to close it.</summary>
+    MisspelledClosing,
+
+    /// <summary>A closing tag with nothing to close.</summary>
+    ClosesNothing,
+
+    /// <summary>A block inside another.</summary>
+    Nested,
+
+    /// <summary>Hiding markup after a [noparse] nobody closed.</summary>
+    AfterUnclosedVerbatim,
+
+    /// <summary>An opening tag of a spelling the grammar does not take.</summary>
+    Misspelled,
+
+    /// <summary>Hiding markup on a surface that does not declare it.</summary>
+    OffItsSurface
 }

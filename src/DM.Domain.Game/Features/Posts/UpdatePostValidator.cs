@@ -7,7 +7,7 @@ namespace DM.Domain.Game.Features.Posts;
 /// <inheritdoc />
 internal class UpdatePostValidator : AbstractValidator<UpdatePost>
 {
-    public UpdatePostValidator(IBbCodeNestingLimit nestingLimit)
+    public UpdatePostValidator(IBbCodeNestingLimit nestingLimit, IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(p => p.PostId)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -19,8 +19,8 @@ internal class UpdatePostValidator : AbstractValidator<UpdatePost>
 
             // An unclosed or nested [private] renders as private and indexes as public.
             RuleFor(p => p.GameText)
-                .Must(PrivateBlockMarkup.IsBalanced)
-                .WithMessage(p => PrivateBlockMarkup.DescribeBalanceRefusal(p.GameText));
+                .Must(text => hidingMarkup.GamePostRefusal(text) is null)
+                .WithMessage(p => hidingMarkup.GamePostRefusal(p.GameText)!);
 
             // Stored, text the renderer refuses renders as nothing for every reader but the author.
             RuleFor(p => p.GameText)
@@ -30,7 +30,7 @@ internal class UpdatePostValidator : AbstractValidator<UpdatePost>
         // The metagame half renders on the Comment surface, which does not declare [private].
         When(p => p.MetagameText != default, () =>
             RuleFor(p => p.MetagameText)
-                .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
-                .WithMessage(p => PrivateBlockMarkup.DescribeSurfaceRefusal(p.MetagameText)));
+                .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
+                .WithMessage(p => hidingMarkup.SurfaceRefusal(p.MetagameText)!));
     }
 }

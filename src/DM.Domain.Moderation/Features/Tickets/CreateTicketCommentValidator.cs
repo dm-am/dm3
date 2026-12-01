@@ -7,7 +7,7 @@ namespace DM.Domain.Moderation.Features.Tickets;
 
 internal class CreateTicketCommentValidator : AbstractValidator<CreateTicketComment>
 {
-    public CreateTicketCommentValidator(IBbCodeNestingLimit nestingLimit)
+    public CreateTicketCommentValidator(IBbCodeNestingLimit nestingLimit, IHidingMarkupCheck hidingMarkup)
     {
         // Waiting for moderation is the author's turn and comes of his answer alone.
         RuleFor(c => c.Status)
@@ -31,8 +31,8 @@ internal class CreateTicketCommentValidator : AbstractValidator<CreateTicketComm
 
         // The tag set of comments has no hiding block: the tag would be published around the lines.
         RuleFor(c => c.Text)
-            .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
-            .WithMessage(c => PrivateBlockMarkup.DescribeSurfaceRefusal(c.Text))
+            .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
+            .WithMessage(c => hidingMarkup.SurfaceRefusal(c.Text)!)
             .When(c => !string.IsNullOrEmpty(c.Text));
     }
 

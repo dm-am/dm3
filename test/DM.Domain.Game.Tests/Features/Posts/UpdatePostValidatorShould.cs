@@ -3,6 +3,7 @@ using DM.Domain.Core.Content;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Game.Features.Posts;
 using DM.Testing;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -17,7 +18,7 @@ public class UpdatePostValidatorShould : UnitTestBase
     public UpdatePostValidatorShould()
     {
         nestingLimit.IsWithinLimit(Arg.Any<string>()).Returns(true);
-        validator = new UpdatePostValidator(nestingLimit);
+        validator = new UpdatePostValidator(nestingLimit, MarkupChecks.HidingMarkup);
     }
 
     // An edit is how most unrenderable text would arrive, so the edit path refuses it too.
