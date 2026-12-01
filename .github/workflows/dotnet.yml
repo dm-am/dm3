@@ -39,15 +39,19 @@ jobs:
   # after a red push that would compare against the red commit and skip the jobs that were
   # red. A tree diff holds across a force push, and a commit the clone no longer has is a
   # diff git cannot build, which the script answers with the full set. A pull request is
-  # compared with the merge base of its target. The schedule runs everything. Built
-  # in rather than dorny/paths-filter, which compares with github.event.before and would be
-  # a second reader of the map.
+  # compared with the merge base of its target, and a job with a pull_request rule in the map
+  # follows that rule there: deployment-smoke waits on a pull request for a change of what
+  # builds and deploys the images, and runs on every push to dev before publish. The schedule
+  # runs everything. Built in rather than dorny/paths-filter, which compares with
+  # github.event.before and would be a second reader of the map.
   changes:
     timeout-minutes: 10
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
+      # The count of weakened checks below is a comment on the pull request.
+      pull-requests: write
     outputs:
       build: ${{ steps.select.outputs.build }}
       frontend: ${{ steps.select.outputs.frontend }}
@@ -65,6 +69,12 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
+    # The two scripts this job runs answer for themselves first: a map that decides wrong skips
+    # a check in silence.
+    - name: The scripts of this job pass their own tests
+      run: |
+        node scripts/ci-paths.test.mjs
+        node scripts/weakened-checks.test.mjs
     # The summary says which groups of paths changed and whether each job runs and why.
     - name: Select the jobs this change needs
       id: select
@@ -78,7 +88,7 @@ jobs:
         set -euo pipefail
         case "$EVENT/$REF" in
           pull_request/*)
-            SOURCE=(--diff "origin/$BASE_REF...HEAD") ;;
+            SOURCE=(--diff "origin/$BASE_REF...HEAD" --pull-request) ;;
           push/refs/heads/*)
             GREEN=$(gh run list --workflow dotnet.yml --branch "$BRANCH" --status success --limit 20 \
               --json headSha,event --jq '[.[] | select(.event == "push" or .event == "schedule")][0].headSha // ""') \
@@ -92,6 +102,37 @@ jobs:
             SOURCE=(--full "$EVENT on $REF") ;;
         esac
         node scripts/ci-paths.mjs "${SOURCE[@]}" --summary "$GITHUB_STEP_SUMMARY" >> "$GITHUB_OUTPUT"
+    # A test weakened instead of the code fixed passes every gate. The count of checks the
+    # request removes or comments out goes to the run page and to one comment on the request,
+    # edited in place on every run; PROCESS.md "Ослабленный тест" says what the review does
+    # with it. Both steps are an aid to the review: every job needs this one, so a git or API
+    # error here must leave the selection above driving the run, not skip the whole pipeline.
+    - name: Count the checks the pull request removes or comments out
+      if: github.event_name == 'pull_request'
+      continue-on-error: true
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        set -euo pipefail
+        node scripts/weakened-checks.mjs --base "origin/$BASE_REF" --head HEAD \
+          --summary "$GITHUB_STEP_SUMMARY" --report "$RUNNER_TEMP/weakened-checks.md"
+    - name: Write the count on the pull request
+      if: github.event_name == 'pull_request'
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPOSITORY: ${{ github.repository }}
+        NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        set -euo pipefail
+        MARKER=$(node --input-type=module -e 'import { MARKER } from "./scripts/weakened-checks.mjs"; process.stdout.write(MARKER)')
+        EXISTING=$(gh api --paginate "repos/$REPOSITORY/issues/$NUMBER/comments" \
+          --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id" | sed -n 1p)
+        if [ -n "$EXISTING" ]; then
+          gh api --method PATCH "repos/$REPOSITORY/issues/comments/$EXISTING" -F "body=@$RUNNER_TEMP/weakened-checks.md" > /dev/null
+        else
+          gh api --method POST "repos/$REPOSITORY/issues/$NUMBER/comments" -F "body=@$RUNNER_TEMP/weakened-checks.md" > /dev/null
+        fi
 
   build:
     needs: [changes]

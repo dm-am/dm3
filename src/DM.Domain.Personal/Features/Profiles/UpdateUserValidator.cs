@@ -8,7 +8,7 @@ namespace DM.Domain.Personal.Features.Profiles;
 /// <inheritdoc />
 internal class UpdateUserValidator : AbstractValidator<UpdateUser>
 {
-    public UpdateUserValidator()
+    public UpdateUserValidator(IHidingMarkupCheck hidingMarkup)
     {
         Unless(u => u.Status == null, () =>
             RuleFor(u => u.Status)
@@ -26,8 +26,8 @@ internal class UpdateUserValidator : AbstractValidator<UpdateUser>
         // neither [mod] nor [private], so there the tag would hide nothing.
         Unless(u => u.Info == null, () =>
             RuleFor(u => u.Info)
-                .Must(info => !PrivateBlockMarkup.ContainsPrivateMarkup(info))
-                .WithMessage(u => PrivateBlockMarkup.DescribeSurfaceRefusal(u.Info)));
+                .Must(info => hidingMarkup.SurfaceRefusal(info) is null)
+                .WithMessage(u => hidingMarkup.SurfaceRefusal(u.Info)!));
 
         Unless(u => u.Contacts == null, () =>
         {

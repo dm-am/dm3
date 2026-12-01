@@ -8,7 +8,7 @@ namespace DM.Domain.Forum.Features.Topics;
 /// <inheritdoc />
 internal class UpdateTopicValidator : AbstractValidator<UpdateTopic>
 {
-    public UpdateTopicValidator()
+    public UpdateTopicValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(t => t.TopicId)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -24,7 +24,7 @@ internal class UpdateTopicValidator : AbstractValidator<UpdateTopic>
             RuleFor(t => t.Text)
                 .Cascade(CascadeMode.Stop)
                 .NotEmpty().WithMessage(ValidationError.Empty)
-                .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
-                .WithMessage(t => PrivateBlockMarkup.DescribeSurfaceRefusal(t.Text)));
+                .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
+                .WithMessage(t => hidingMarkup.SurfaceRefusal(t.Text)!));
     }
 }

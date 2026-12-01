@@ -2,6 +2,7 @@ using System;
 using DM.Domain.Core.Content;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Moderation.Features.Tags;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -9,7 +10,7 @@ namespace DM.Domain.Moderation.Tests.Features.Tags;
 
 public class CreateTagValidatorShould
 {
-    private readonly CreateTagValidator validator = new();
+    private readonly CreateTagValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public void PassForValidInput()
