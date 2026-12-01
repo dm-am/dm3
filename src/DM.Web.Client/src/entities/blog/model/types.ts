@@ -106,6 +106,8 @@ export interface Publication {
   modifiedUtc?: string | null;
   viewCount: number;
   commentCount: number;
+  /** What the viewer has not read; the total for a guest. */
+  unreadCommentsCount: number;
   likes: UserRef[];
   /** On the read of one publication and the writes that return one; a feed leaves it out. */
   viewer?: PublicationViewer;

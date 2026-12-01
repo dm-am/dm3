@@ -22,6 +22,16 @@ export type Comment = {
   likes: Served<User[]>;
 };
 
+/**
+ * Where a reader continues a topic or a publication; `commentId` is null when
+ * the discussion has no comments at all.
+ */
+export type FirstUnreadComment = {
+  commentId: string | null;
+  /** 1-based, for paging. */
+  commentNumber: number;
+};
+
 /** The local "just deleted" marker: a branded field cannot be set without a cast. */
 export function markRemoved<T extends Comment>(comment: T): T {
   return { ...comment, isRemoved: true as Comment["isRemoved"] };

@@ -13,18 +13,15 @@ public class ForumCommentApiService
     private readonly ITopicCommentService _commentService;
     private readonly IIdentityProvider _identityProvider;
     private readonly IUserBlacklistChecker _blacklistChecker;
-    private readonly ForumCommentMapper _forumCommentMapper;
 
     public ForumCommentApiService(
         ITopicCommentService commentService,
         IIdentityProvider identityProvider,
-        IUserBlacklistChecker blacklistChecker,
-        ForumCommentMapper forumCommentMapper)
+        IUserBlacklistChecker blacklistChecker)
     {
         _commentService = commentService;
         _identityProvider = identityProvider;
         _blacklistChecker = blacklistChecker;
-        _forumCommentMapper = forumCommentMapper;
     }
 
     public async Task<Envelope<FirstUnreadComment>> GetFirstUnread(string boardAlias, int topicNumber)
@@ -34,7 +31,7 @@ public class ForumCommentApiService
         var hiddenAuthors = await CommentReading.HiddenAuthorsAsync(_blacklistChecker, _identityProvider.Current);
         var position = await _commentService.GetFirstUnreadAsync(boardAlias, topicNumber, hiddenAuthors);
 
-        return new Envelope<FirstUnreadComment>(_forumCommentMapper.ToFirstUnreadComment(position));
+        return new Envelope<FirstUnreadComment>(FirstUnreadCommentMappers.ToFirstUnreadComment(position));
     }
 
     public Task MarkTopicAsRead(Guid topicId) => _commentService.MarkAsReadAsync(topicId);

@@ -42,6 +42,16 @@ internal class PublicationCommentRepository : IPublicationCommentRepository
     public Task<Comment?> Get(Guid commentId, CancellationToken ct = default) =>
         CommentQueries.Single(_dbContext, commentId, CommentQueries.PublicationIds(_dbContext), "DM.PublicationComments.Get", ct);
 
+    /// <inheritdoc />
+    public Task<FirstUnreadComment?> FindFirstUnread(Guid publicationId, DateTimeOffset lastReadUtc,
+        IReadOnlyCollection<Guid>? excludeUserIds = null) =>
+        CommentQueries.FirstUnread(_dbContext, publicationId, lastReadUtc, excludeUserIds, "DM.PublicationComments");
+
+    /// <inheritdoc />
+    public Task<FirstUnreadComment?> GetLastComment(Guid publicationId,
+        IReadOnlyCollection<Guid>? excludeUserIds = null) =>
+        CommentQueries.Last(_dbContext, publicationId, excludeUserIds, "DM.PublicationComments");
+
     /// <summary>
     /// The publication's half of the last-comment move.
     /// </summary>

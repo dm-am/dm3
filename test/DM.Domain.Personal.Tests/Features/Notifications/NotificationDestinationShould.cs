@@ -76,7 +76,7 @@ public class NotificationDestinationShould
         [EventType.ChangedPublication] = "/publication/p",
         [EventType.LikedPublication] = "/publication/p",
         [EventType.LikedPublicationComment] = "/publication/p",
-        [EventType.NewPublicationComment] = "/publication/p",
+        [EventType.NewPublicationComment] = "/publication/p/unread",
         [EventType.NewBlogComment] = "/blogs/b",
         [EventType.LikedBlogComment] = "/blogs/b",
         [EventType.BlogInvitationCreated] = "/blogs/b",

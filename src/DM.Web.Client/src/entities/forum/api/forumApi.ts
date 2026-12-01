@@ -1,10 +1,14 @@
-import type { Envelope, ListEnvelope, User } from "@/shared/api/models/common";
+import type {
+  Envelope,
+  FirstUnreadComment,
+  ListEnvelope,
+  User,
+} from "@/shared/api/models/common";
 import type {
   Comment,
   CommentId,
   Board,
   BoardId,
-  FirstUnreadComment,
   Topic,
   TopicId,
   TopicsQuery,

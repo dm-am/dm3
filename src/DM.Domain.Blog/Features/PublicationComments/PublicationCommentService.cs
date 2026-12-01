@@ -220,6 +220,21 @@ internal class PublicationCommentService : IPublicationCommentService
     }
 
     /// <inheritdoc />
+    public async Task<FirstUnreadComment> GetFirstUnreadAsync(Guid publicationId,
+        IReadOnlyCollection<Guid>? excludeUserIds = null)
+    {
+        // The publication lookup is the access check, as on the reading paths
+        // above; its identifier is the one the counters are kept by.
+        var publication = await _publicationService.GetPublication(publicationId);
+
+        var user = _identityProvider.Current.User;
+        return await FirstUnreadComments.LocateAsync(_countersRepository,
+            user.IsAuthenticated ? user.UserId : null, publication.Id,
+            lastReadUtc => _repository.FindFirstUnread(publication.Id, lastReadUtc, excludeUserIds),
+            () => _repository.GetLastComment(publication.Id, excludeUserIds));
+    }
+
+    /// <inheritdoc />
     public async Task MarkAsReadAsync(Guid publicationId)
     {
         await _publicationService.GetPublication(publicationId);

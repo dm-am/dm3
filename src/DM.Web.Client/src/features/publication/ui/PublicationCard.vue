@@ -43,6 +43,14 @@ const publicationRoute = computed(() =>
       },
 );
 
+// The counter leads where the reader stopped, as a topic's does; a guest has
+// no read marker, so for him it keeps the plain link. The number stays the total.
+const commentsRoute = computed(() =>
+  publicationRoute.value && currentUser.value
+    ? { ...publicationRoute.value, name: "blog-publication-unread" }
+    : publicationRoute.value,
+);
+
 const likes = ref<Publication["likes"]>([...props.publication.likes]);
 watch(
   () => props.publication,
@@ -98,7 +106,7 @@ async function toggleLike() {
   <TopicCard
     :title="standalone ? undefined : publication.title"
     :title-to="publicationRoute"
-    :comments-to="publicationRoute"
+    :comments-to="commentsRoute"
     :content-html="publication.content"
     :author="publication.author"
     :created-utc="publication.createdUtc"

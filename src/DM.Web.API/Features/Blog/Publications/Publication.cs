@@ -73,6 +73,11 @@ public class Publication
     public int CommentCount { get; set; }
 
     /// <summary>
+    /// Comments the viewer has not read; the total for a guest, who has no marker
+    /// </summary>
+    public int UnreadCommentsCount { get; set; }
+
+    /// <summary>
     /// Users who liked this publication
     /// </summary>
     public IEnumerable<User> Likes { get; set; } = [];

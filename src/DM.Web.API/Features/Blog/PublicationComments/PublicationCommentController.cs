@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Comment = DM.Web.API.Shared.Dto.Comment;
 using CommentRequest = DM.Web.API.Shared.Dto.CommentRequest;
+using FirstUnreadComment = DM.Web.API.Shared.Dto.FirstUnreadComment;
 
 namespace DM.Web.API.Features.Blog.PublicationComments;
 
@@ -48,6 +49,46 @@ public class PublicationCommentController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetPublicationComments(Guid id, [FromQuery] CommentsQuery q) =>
         Ok(await _commentApiService.Get(id, q));
+
+    /// <summary>
+    /// Get where the reader continues in a publication's discussion
+    /// </summary>
+    /// <remarks>
+    /// Returns the first comment the reader has not read yet together with its
+    /// position in the discussion, so the caller can open the page holding it and
+    /// scroll to the comment. When everything is read the last comment is
+    /// returned instead. A publication with no comments answers with no comment.
+    /// </remarks>
+    /// <param name="id">Publication identifier (GUID)</param>
+    /// <response code="200">Comment to continue the discussion from</response>
+    /// <response code="404">Publication not found</response>
+    [HttpGet("{id}/comments/first-unread", Name = nameof(GetFirstUnreadPublicationComment))]
+    [ProducesResponseType(typeof(Envelope<FirstUnreadComment>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetFirstUnreadPublicationComment(Guid id) =>
+        Ok(await _commentApiService.GetFirstUnread(id));
+
+    /// <summary>
+    /// Mark all comments in publication as read
+    /// </summary>
+    /// <remarks>
+    /// Marks all comments of this publication as read for the current user.
+    /// The publication page calls it on arrival.
+    /// </remarks>
+    /// <param name="id">Publication identifier (GUID)</param>
+    /// <response code="204">All comments marked as read</response>
+    /// <response code="401">User must be authenticated</response>
+    /// <response code="404">Publication not found</response>
+    [HttpDelete("{id}/comments/unread", Name = nameof(ReadPublicationComments))]
+    [AuthenticationRequired]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ReadPublicationComments(Guid id)
+    {
+        await _commentApiService.MarkAsRead(id);
+        return NoContent();
+    }
 
     /// <summary>
     /// Create new comment in publication
