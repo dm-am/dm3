@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import { createPinia, setActivePinia } from "pinia";
 import { useToast } from "@/shared/lib/composables/useToast";
 import CharacterForm from "./CharacterForm.vue";
 import { characterApi, AttributeSpecificationType } from "@/entities/game";
@@ -13,6 +14,8 @@ import { makeCharacter, makeSchema, makeSpec } from "./CharacterForm.fixtures";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The form mounts UnsavedChangesGuard, which reads the session from the store.
+  setActivePinia(createPinia());
 });
 
 afterEach(() => {
