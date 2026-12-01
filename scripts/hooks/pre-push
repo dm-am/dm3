@@ -99,6 +99,12 @@ node "$ROOT/.claude/hooks/lint-agent-files.test.js"
 say "Хуки: подсказка, как резать, под находкой размера"
 node "$ROOT/.claude/hooks/lint-size-hint.test.js"
 
+say "Хуки: файлы только в проекте, памяти и scratchpad"
+node "$ROOT/.claude/hooks/block-stray-files.test.js"
+
+say "Хуки: напоминание после слияния"
+node "$ROOT/.claude/hooks/remind-after-merge.test.js"
+
 # The map below decides which gates run, so its own test runs before it does.
 say "Скрипты CI: карта путей и счет ослабленных проверок"
 node "$ROOT/scripts/ci-paths.test.mjs"
