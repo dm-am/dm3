@@ -69,8 +69,8 @@ Compose не поднимает стек без `DM_CryptoConfiguration__KeyBase
 
 | Переменная | Где задается | Что задает |
 |------------|--------------|------------|
-| `DM_IMAGE_API`, `DM_IMAGE_FRONT`, `DM_IMAGE_WORKER_MAIL`, `DM_IMAGE_WORKER_NOTIFICATION` | `release.env` релиза | Образ приложения дайджестом. Без значения compose берет образ по `IMAGE_TAG`, так работают клон и точка присутствия ([docker-compose.yml](../../docker/docker-compose.yml)) |
-| `DM_SCHEMA_REGIME` | `shared/env` | `reset` или `migrate`, без значения `reset`. В `reset` релиз со сменой схемы ставит только `maintain` с ресетом базы, `migrate` оператор ставит один раз, по триггеру из [DATA_STORAGE.md](../conventions/DATA_STORAGE.md#миграции) |
+| `DM_IMAGE_API`, `DM_IMAGE_FRONT`, `DM_IMAGE_WORKER_MAIL`, `DM_IMAGE_WORKER_NOTIFICATION` | `release.env` релиза | Образ приложения дайджестом ([DEPLOYMENT.md](../guides/DEPLOYMENT.md#стенд-preview)) |
+| `DM_SCHEMA_REGIME` | `shared/env` | `reset` или `migrate`, без значения `reset` ([DEPLOYMENT.md](../guides/DEPLOYMENT.md#обновление-стенда)) |
 | `DM_RELEASE_HEADROOM_MIB` | `shared/env` | Запас памяти в МиБ сверх десятой части, который выкатка оставляет свободным, по умолчанию 512 |
 | `DM_LAYOUT_ROOT` | окружение команды | Корень раскладки сервера для инструмента, запущенного не из каталога релиза ([_paths.sh](../../docker/scripts/_paths.sh)) |
 | `DM_EDGE_DIR` | выводит `_paths.sh` | Каталог `.htpasswd`, `tls` и `acme` края: `docker/nginx` в клоне, `shared/edge` на сервере. Руками не задается |

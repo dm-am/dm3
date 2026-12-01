@@ -24,8 +24,9 @@ skill's smell baseline. Spec means the task's Done when and its `AC-n` and
 - Database access from Web.API that bypasses Domain services
 - A call from one domain module into another (Domain.Game into Domain.Blog)
 - A new record in a size ratchet register (sizeRatchet.js, sassSizeRatchet.spec.ts,
-  SizeRatchetShould, DocumentSizeShould) or a raised ceiling in
-  duplicationRatchet.spec.ts without the owner's word: the code gets split instead
+  SizeRatchetShould, DocumentSizeShould, AgentInstructionSizeShould) or a raised
+  ceiling in duplicationRatchet.spec.ts without the owner's word: the code gets
+  split instead
 - A weakened test, see PROCESS.md
 
 ## Should fix
@@ -69,7 +70,7 @@ The rules live in [PATTERNS.md](../../docs/conventions/PATTERNS.md),
 
 ## Verdict
 
-A Must fix or Should fix finding means `Request changes`. The skill's `Blocked`
+The skill's `Blocked`
 means a risk nobody qualified could verify, never "serious findings present".
 
 ## Known false positives

@@ -23,13 +23,9 @@ powershell -File .\scripts\dm.ps1 help     # остальные команды
 cd src/DM.Web.Client && npm install && npm run dev
 ```
 
-`start` сам создает `docker/.env` скриптом `docker/scripts/init-env.sh local`. Копия `docker/.env.example` руками не годится: ключ шифрования в ней пуст, и compose останавливается на интерполяции до старта контейнеров.
+`start` сам создает `docker/.env` скриптом `docker/scripts/init-env.sh local`, почему не копией руками, сказано в [CONFIGURATION.md](../references/CONFIGURATION.md#без-значения-в-репозитории).
 
-- Frontend: http://localhost:5173. Vite занимает строго этот порт и при занятом не стартует.
-- API и Swagger: http://localhost:5000
-- Mailpit с письмами активации: http://localhost:8025
-- Объектное хранилище (S3): http://localhost:9000, учетки в `docker/.env`. Веб-консоли у хранилища нет.
-- Остальные порты: в [docker-compose.yml](../../docker/docker-compose.yml) или `dm.ps1 status`. Grafana, Jaeger и Prometheus описаны в [MONITORING.md](./MONITORING.md).
+Адреса сервисов печатает `dm.ps1 status` по списку [addresses.txt](../../scripts/dm/addresses.txt). Vite занимает строго свой порт и при занятом не стартует. Веб-консоли у объектного хранилища нет, учетки к нему в `docker/.env`. Grafana, Jaeger и Prometheus описаны в [MONITORING.md](./MONITORING.md).
 
 Все пароли в `docker/.env`.
 
@@ -47,7 +43,7 @@ cd src/DM.Web.Client && npm install && npm run dev
 
 `reset` стирает тома стека (базы и хранилище) и поднимает его заново, `status` и `logs dm-api` показывают сервисы и лог. Что делает каждая команда, печатает `help`. Перечень всех скриптов репозитория, кто их зовет и где они описаны: [scripts/README.md](../../scripts/README.md).
 
-`e2e` пересобирает и пересоздает только API с выключенным лимитом запросов, как оверлей джобы e2e в CI. Под лимитом одна загрузка страницы тратит больше десятка запросов из сотни в минуту, и набор падает на ответах 429, неотличимых от устаревших локаторов. Лимит возвращает следующий `start`. Когда хук перед пушем гонит e2e, сказано в [TESTING.md](./TESTING.md#хук-перед-пушем).
+`e2e` пересобирает и пересоздает только API с выключенным лимитом запросов, как оверлей джобы e2e в CI. Под лимитом одна загрузка страницы тратит больше десятка запросов, и набор падает на ответах 429, неотличимых от устаревших локаторов. Лимит возвращает следующий `start`. Когда хук перед пушем гонит e2e, сказано в [TESTING.md](./TESTING.md#хук-перед-пушем).
 
 ### Backend из исходников
 
@@ -57,7 +53,7 @@ export $(grep '^DM_CryptoConfiguration__KeyBase64=' docker/.env)
 dotnet run --project src/DM.Web.API --urls "http://localhost:5000" --environment Development
 ```
 
-Окружение называется явно: учетные данные localhost лежат в `appsettings.Development.json`, а Production его не читает. Ключа шифрования нет ни в одном файле репозитория ([SECURITY.md](../conventions/SECURITY.md#требования-к-токенам)), вторая строка берет его из `docker/.env`, тот же, что у контейнера: с другим ключом сессии, выданные стендом, не расшифруются.
+Окружение называется явно: учетные данные localhost лежат в `appsettings.Development.json`, а Production его не читает ([CONFIGURATION.md](../references/CONFIGURATION.md#где-задаются-значения)). Ключа шифрования нет ни в одном файле репозитория ([SECURITY.md](../conventions/SECURITY.md#требования-к-токенам)), вторая строка берет его из `docker/.env`, тот же, что у контейнера: с другим ключом сессии, выданные стендом, не расшифруются.
 
 ### Миграции
 

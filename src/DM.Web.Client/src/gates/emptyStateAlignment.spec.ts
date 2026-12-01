@@ -43,15 +43,17 @@ const EMPTY_STATE_WORDS = [
 /**
  * Blocks that match the vocabulary and still center, with the reason.
  *
- * The three loading blocks center a spinner: the graphic sits in the middle
- * of its own box, and the caption under it inherits nothing from that.
+ * The three transition pages center their phrase: the site has no spinner.
+ * The redirect to a chat centers its error and back button the same way.
  */
 const CENTERED_ON_PURPOSE: Record<string, string> = {
-  "pages/game/GameFirstUnreadComment.vue .loading-state": "centers a spinner",
-  "pages/game/GameFirstUnreadPost.vue .loading-state": "centers a spinner",
+  "pages/game/GameFirstUnreadComment.vue .loading-state":
+    "centers the transition phrase",
+  "pages/game/GameFirstUnreadPost.vue .loading-state":
+    "centers the transition phrase",
 
   "pages/messenger/DirectChatRedirect.vue .loading-container":
-    "centers a spinner",
+    "centers the transition phrase",
 };
 
 type Declaration = { prop: string; value: string; line: number };
