@@ -6,53 +6,53 @@
 <text x="58" y="42" text-anchor="end">5.19%</text>
 <text x="58" y="142" text-anchor="end">5.17%</text>
 <text x="64" y="160" text-anchor="start">2026-11-30</text>
-<text x="444" y="160" text-anchor="end">2026-11-30</text>
-<polyline points="64.0,32.0 127.3,32.0 190.7,87.0 254.0,142.0 317.3,87.0 380.7,32.0 444.0,32.0"/>
-<circle cx="444.0" cy="32.0" r="3"/>
-<text x="444" y="20" text-anchor="end">5.19%</text>
+<text x="444" y="160" text-anchor="end">2026-12-01</text>
+<polyline points="64.0,32.0 118.3,32.0 172.6,87.0 226.9,142.0 281.1,87.0 335.4,32.0 389.7,32.0 444.0,142.0"/>
+<circle cx="444.0" cy="142.0" r="3"/>
+<text x="444" y="20" text-anchor="end">5.17%</text>
 <text x="524" y="20" text-anchor="start">Запутанность (доля сложности в функциях выше 10)</text>
 <rect class="plot" x="524" y="32" width="380" height="110"/>
 <text x="518" y="42" text-anchor="end">12.90%</text>
 <text x="518" y="142" text-anchor="end">12.87%</text>
 <text x="524" y="160" text-anchor="start">2026-11-30</text>
-<text x="904" y="160" text-anchor="end">2026-11-30</text>
-<polyline points="524.0,32.0 587.3,32.0 650.7,105.3 714.0,105.3 777.3,105.3 840.7,142.0 904.0,142.0"/>
-<circle cx="904.0" cy="142.0" r="3"/>
-<text x="904" y="20" text-anchor="end">12.87%</text>
+<text x="904" y="160" text-anchor="end">2026-12-01</text>
+<polyline points="524.0,32.0 578.3,32.0 632.6,105.3 686.9,105.3 741.1,105.3 795.4,142.0 849.7,142.0 904.0,105.3"/>
+<circle cx="904.0" cy="105.3" r="3"/>
+<text x="904" y="20" text-anchor="end">12.88%</text>
 <text x="64" y="190" text-anchor="start">Число функций</text>
 <rect class="plot" x="64" y="202" width="380" height="110"/>
-<text x="58" y="212" text-anchor="end">39978</text>
+<text x="58" y="212" text-anchor="end">39979</text>
 <text x="58" y="312" text-anchor="end">39784</text>
 <text x="64" y="330" text-anchor="start">2026-11-30</text>
-<text x="444" y="330" text-anchor="end">2026-11-30</text>
-<polyline points="64.0,312.0 127.3,312.0 190.7,295.6 254.0,230.9 317.3,208.2 380.7,202.0 444.0,202.0"/>
+<text x="444" y="330" text-anchor="end">2026-12-01</text>
+<polyline points="64.0,312.0 118.3,312.0 172.6,295.6 226.9,231.3 281.1,208.8 335.4,202.6 389.7,202.6 444.0,202.0"/>
 <circle cx="444.0" cy="202.0" r="3"/>
-<text x="444" y="190" text-anchor="end">39978</text>
+<text x="444" y="190" text-anchor="end">39979</text>
 <text x="524" y="190" text-anchor="start">Строк кода</text>
 <rect class="plot" x="524" y="202" width="380" height="110"/>
 <text x="518" y="212" text-anchor="end">303920</text>
 <text x="518" y="312" text-anchor="end">302504</text>
 <text x="524" y="330" text-anchor="start">2026-11-30</text>
-<text x="904" y="330" text-anchor="end">2026-11-30</text>
-<polyline points="524.0,312.0 587.3,312.0 650.7,295.8 714.0,227.9 777.3,208.9 840.7,202.0 904.0,202.0"/>
-<circle cx="904.0" cy="202.0" r="3"/>
-<text x="904" y="190" text-anchor="end">303920</text>
+<text x="904" y="330" text-anchor="end">2026-12-01</text>
+<polyline points="524.0,312.0 578.3,312.0 632.6,295.8 686.9,227.9 741.1,208.9 795.4,202.0 849.7,202.0 904.0,204.0"/>
+<circle cx="904.0" cy="204.0" r="3"/>
+<text x="904" y="190" text-anchor="end">303894</text>
 <text x="64" y="360" text-anchor="start">Доля комментариев</text>
 <rect class="plot" x="64" y="372" width="380" height="110"/>
 <text x="58" y="382" text-anchor="end">13.80%</text>
 <text x="58" y="482" text-anchor="end">13.79%</text>
 <text x="64" y="500" text-anchor="start">2026-11-30</text>
-<text x="444" y="500" text-anchor="end">2026-11-30</text>
-<polyline points="64.0,372.0 127.3,372.0 190.7,372.0 254.0,372.0 317.3,372.0 380.7,482.0 444.0,482.0"/>
-<circle cx="444.0" cy="482.0" r="3"/>
-<text x="444" y="360" text-anchor="end">13.79%</text>
+<text x="444" y="500" text-anchor="end">2026-12-01</text>
+<polyline points="64.0,372.0 118.3,372.0 172.6,372.0 226.9,372.0 281.1,372.0 335.4,482.0 389.7,482.0 444.0,372.0"/>
+<circle cx="444.0" cy="372.0" r="3"/>
+<text x="444" y="360" text-anchor="end">13.80%</text>
 <text x="524" y="360" text-anchor="start">Длинных файлов</text>
 <rect class="plot" x="524" y="372" width="380" height="110"/>
 <text x="518" y="382" text-anchor="end">1</text>
 <text x="518" y="482" text-anchor="end">1</text>
 <text x="524" y="500" text-anchor="start">2026-11-30</text>
-<text x="904" y="500" text-anchor="end">2026-11-30</text>
-<polyline points="524.0,427.0 587.3,427.0 650.7,427.0 714.0,427.0 777.3,427.0 840.7,427.0 904.0,427.0"/>
+<text x="904" y="500" text-anchor="end">2026-12-01</text>
+<polyline points="524.0,427.0 578.3,427.0 632.6,427.0 686.9,427.0 741.1,427.0 795.4,427.0 849.7,427.0 904.0,427.0"/>
 <circle cx="904.0" cy="427.0" r="3"/>
 <text x="904" y="360" text-anchor="end">1</text>
 <text x="64" y="530" text-anchor="start">Длинных функций</text>
@@ -60,8 +60,8 @@
 <text x="58" y="552" text-anchor="end">26</text>
 <text x="58" y="652" text-anchor="end">26</text>
 <text x="64" y="670" text-anchor="start">2026-11-30</text>
-<text x="444" y="670" text-anchor="end">2026-11-30</text>
-<polyline points="64.0,597.0 127.3,597.0 190.7,597.0 254.0,597.0 317.3,597.0 380.7,597.0 444.0,597.0"/>
+<text x="444" y="670" text-anchor="end">2026-12-01</text>
+<polyline points="64.0,597.0 118.3,597.0 172.6,597.0 226.9,597.0 281.1,597.0 335.4,597.0 389.7,597.0 444.0,597.0"/>
 <circle cx="444.0" cy="597.0" r="3"/>
 <text x="444" y="530" text-anchor="end">26</text>
 <text x="524" y="530" text-anchor="start">Новых файлов вне кода</text>
@@ -69,8 +69,8 @@
 <text x="518" y="552" text-anchor="end">13</text>
 <text x="518" y="652" text-anchor="end">0</text>
 <text x="524" y="670" text-anchor="start">2026-11-30</text>
-<text x="904" y="670" text-anchor="end">2026-11-30</text>
-<polyline points="524.0,542.0 587.3,652.0 650.7,652.0 714.0,652.0 777.3,652.0 840.7,652.0 904.0,652.0"/>
+<text x="904" y="670" text-anchor="end">2026-12-01</text>
+<polyline points="524.0,542.0 578.3,652.0 632.6,652.0 686.9,652.0 741.1,652.0 795.4,652.0 849.7,652.0 904.0,652.0"/>
 <circle cx="904.0" cy="652.0" r="3"/>
 <text x="904" y="530" text-anchor="end">0</text>
 </svg>
