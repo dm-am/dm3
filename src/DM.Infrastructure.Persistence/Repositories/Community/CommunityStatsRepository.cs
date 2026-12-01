@@ -281,7 +281,7 @@ internal class CommunityStatsRepository : ICommunityStatsRepository
     /// reader holding no role (an empty reader id matches no role arm).
     /// </summary>
     private IQueryable<DbGame> PublicGames() =>
-        _dbContext.Games.Where(GameAccessibilityFilters.GameAvailable(Guid.Empty));
+        _dbContext.Games.Where(GameAccessibilityFilters.GameAvailable(Guid.Empty, _dateTimeProvider.Now));
 
     private IQueryable<DbPost> PublicPosts() =>
         _dbContext.Rooms

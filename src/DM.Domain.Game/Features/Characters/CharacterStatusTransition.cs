@@ -9,7 +9,7 @@ namespace DM.Domain.Game.Features.Characters;
 /// </remarks>
 public enum CharacterStatusTransition
 {
-    /// <summary>Accept into the game: UnderReview or Declined to Active. Game lead.</summary>
+    /// <summary>Accept into the game: UnderReview to Active. Game lead.</summary>
     Accept = 0,
 
     /// <summary>Refuse the application: UnderReview to Declined. Game lead.</summary>

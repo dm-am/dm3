@@ -6,8 +6,8 @@ using System.Collections.Generic;
 namespace BBCodeParser.Nodes
 {
     /// <summary>
-    /// Which nodes one walk of the tree emits: those the caller's filter lets
-    /// through, less the tags a filtered node leaves with nothing to hold.
+    /// Which nodes the filter pass keeps (TreeFilter): those the caller's filter
+    /// lets through, less the tags a filtered node leaves with nothing to hold.
     /// </summary>
     /// <remarks>
     /// An empty spoiler around an erased block would say something stood there.
@@ -25,17 +25,16 @@ namespace BBCodeParser.Nodes
         }
 
         /// <summary>
-        /// The filter a walk applies: the caller's own, with the tags it empties
-        /// left out. Null stays null: without a filter nothing is erased.
+        /// The filter the pass applies: the caller's own, with the tags it empties
+        /// left out.
         /// </summary>
-        internal static Func<Node, bool> Of(Func<Node, bool> filter) =>
-            filter == null ? null : new Visibility(filter).Shows;
+        internal static Func<Node, bool> Of(Func<Node, bool> filter) => new Visibility(filter).Shows;
 
         private bool Shows(Node node) =>
             filter(node) && !(node is TagNode tagNode && IsLeftEmpty(tagNode));
 
         /// <summary>
-        /// Whether the node is a tag drawn as markup that holds a node the walk
+        /// Whether the node is a tag drawn as markup that holds a node the pass
         /// leaves out and nothing else but white space.
         /// </summary>
         private bool IsLeftEmpty(TagNode node)

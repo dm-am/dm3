@@ -5,6 +5,7 @@ using DM.Domain.Blog.Features.Blogs;
 using DM.Domain.Blog.Features.Comments;
 using DM.Domain.Blog.Features.PublicationComments;
 using DM.Domain.Blog.Features.Publications;
+using DM.Domain.Core.Configuration;
 using DM.Domain.Core.Enums;
 using DM.Infrastructure.Persistence.Shared.Comments;
 using DM.Infrastructure.Persistence.Shared.Queries;
@@ -47,8 +48,12 @@ internal static class BlogMappers
     /// removed owners, signed by nobody (<see cref="RemovedAuthors"/>). Read with
     /// AsSplitQuery, as GameMappers.ProjectToGame is.
     /// </summary>
-    public static IQueryable<BlogDto> ProjectToBlog(this IQueryable<DbBlog> query) =>
-        query.KeepingRemovedAuthors().Select(ExpressionSplicer.Expand<Func<DbBlog, BlogDto>>(b => new BlogDto
+    /// <param name="query">Blogs to project</param>
+    /// <param name="now">The moment the invitations to the blog are judged pending at</param>
+    public static IQueryable<BlogDto> ProjectToBlog(this IQueryable<DbBlog> query, DateTimeOffset now)
+    {
+        var pendingSince = InvitationPolicy.PendingSince(now);
+        return query.KeepingRemovedAuthors().Select(ExpressionSplicer.Expand<Func<DbBlog, BlogDto>>(b => new BlogDto
         {
             Id = b.BlogId,
             PublicId = b.PublicId,
@@ -86,14 +91,16 @@ internal static class BlogMappers
                 })
                 .ToList(),
             PendingInvitedUserIds = b.Tokens
-                .Where(t => t.Type == TokenType.BlogAssistantInvitation
-                    || t.Type == TokenType.BlogReaderInvitation)
+                .Where(t => t.CreatedUtc >= pendingSince &&
+                    (t.Type == TokenType.BlogAssistantInvitation
+                        || t.Type == TokenType.BlogReaderInvitation))
                 .Select(t => t.UserId)
                 .ToList(),
             BlacklistedUserIds = b.Blacklist
                 .Select(entry => entry.BlockedUserId)
                 .ToList()
         }));
+    }
 
     public static IQueryable<Rubric> ProjectToRubric(this IQueryable<DbRubric> query) =>
         query.Select(ExpressionSplicer.Expand(RubricProjection));

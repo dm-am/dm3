@@ -10,8 +10,8 @@ namespace DM.Infrastructure.Core.Parsing;
 
 /// <inheritdoc />
 /// <remarks>
-/// One tree is read twice: whole, and through the filter the page of this reader is
-/// rendered through (<see cref="PermissionFilter"/>). What the filtered reading has
+/// One tree is read twice: whole, and as the policy the page of this reader is
+/// rendered through leaves it (<see cref="PermissionFilter"/>). What the filtered reading has
 /// lost is what the blocks keep from him, told apart by the one reading of them the
 /// page has.
 ///
@@ -71,7 +71,7 @@ public sealed class PrivateBlockReading : IPrivateBlockReading
         try
         {
             var tree = _parserProvider.GetForSurface(BbSurface.GamePost).Parse(source);
-            return (tree.ToBb(), tree.ToBb(PermissionFilter.Prepare(context).Filter));
+            return (tree.ToBb(), PermissionFilter.Apply(tree, context).ToBb());
         }
         catch (BbParserException)
         {

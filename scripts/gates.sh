@@ -101,7 +101,9 @@ hook_tests() {
     node "$ROOT/.claude/hooks/lint-edited-file.test.js" &&
     node "$ROOT/.claude/hooks/block-in-subagents.test.js" &&
     node "$ROOT/.claude/hooks/lint-agent-files.test.js" &&
-    node "$ROOT/.claude/hooks/lint-size-hint.test.js"
+    node "$ROOT/.claude/hooks/lint-size-hint.test.js" &&
+    node "$ROOT/.claude/hooks/block-stray-files.test.js" &&
+    node "$ROOT/.claude/hooks/remind-after-merge.test.js"
 }
 
 # The map decides which steps below run, so its own test runs before it does.

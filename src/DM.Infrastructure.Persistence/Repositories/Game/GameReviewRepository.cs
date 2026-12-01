@@ -180,7 +180,7 @@ internal class GameReviewRepository : IGameReviewRepository
     /// </summary>
     private IQueryable<DbGameReview> InGamesOpenTo(Guid viewerId, IQueryable<DbGameReview> query)
     {
-        var games = _dbContext.Games.Where(GameAccessibilityFilters.GameAvailable(viewerId));
+        var games = _dbContext.Games.Where(GameAccessibilityFilters.GameAvailable(viewerId, _dateTimeProvider.Now));
         return query.Where(r => games.Any(g => g.GameId == r.GameId));
     }
 

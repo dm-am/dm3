@@ -7,6 +7,7 @@ using DM.Domain.Account.Features.Registration;
 using DM.Domain.Account.Features.Tokens;
 using DM.Domain.Account.Features.UsernameChange;
 using DM.Domain.Core.Abstractions;
+using DM.Domain.Core.Configuration;
 using DM.Testing;
 using AwesomeAssertions;
 using NSubstitute;
@@ -37,7 +38,7 @@ public class AccountRetentionShould : UnitTestBase
 
         deleted.Should().Be(3);
         await repository.Received(1).DeleteWithdrawnOrIssuedBefore(
-            Now.AddDays(-7), Arg.Any<CancellationToken>());
+            Now.AddDays(-37), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -119,4 +120,11 @@ public class AccountRetentionShould : UnitTestBase
 
         AccountRetentionPolicy.TokenRetention.Should().BeGreaterThan(longestLifetime);
     }
+
+    // An invitation is a token too: one deleted while still valid answers the invitee who follows the
+    // link on its second week that no invitation was ever sent.
+    [Fact]
+    public void KeepAnInvitationTokenLongerThanTheInvitationIsValidFor() =>
+        AccountRetentionPolicy.TokenRetention.Should().BeGreaterThan(
+            TimeSpan.FromDays(InvitationPolicy.ExpirationDays));
 }

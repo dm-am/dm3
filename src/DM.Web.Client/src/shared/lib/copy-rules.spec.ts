@@ -7,7 +7,8 @@
  * .ts and <script> (TypeScript AST) and in <template> without HTML comments:
  * no middle dot (UI_STANDARDS), the missing-value token and the empty-table
  * wording written once, the letter at U+0451 without dots and the typographic
- * quotes at the motto only (CODE_STYLE), the forum entity a "топик", the em
+ * quotes at the motto only (CODE_STYLE), the forum entity a "топик", the
+ * glossary's words for a vote, a moderation warning and a premoderation, the em
  * dash spent against a budget, and two sentences the owner dictated kept.
  */
 import { describe, it, expect, vi } from "vitest";
@@ -272,6 +273,59 @@ const EM_DASH_BUDGET: { file: string; count: number }[] = [
 const EM_DASH_TOTAL = 48;
 
 /**
+ * A word the glossary does not have: a vote in a poll is a "голос", and the
+ * ballot it would be cast on has no name on the site.
+ */
+const BALLOT = /бюллетен/i;
+
+/** The word of the moderation warning, in any form. */
+const WARNING_WORD = /предупрежд/i;
+
+/**
+ * Where the word may stand, each with the sense it has there. "Предупреждение"
+ * is a punishment in the moderation log, so a notice before an action said
+ * with it reads as one; such a notice is named by its own text.
+ */
+const WARNING_WORD_ALLOWED: Record<string, string> = {
+  "app/providers/router.ts": "the title of the warning log",
+  "entities/game/ui/PostReviewItem.vue": "the moderator's action on a post",
+  "entities/moderation/lib/warningLabels.ts": "the labels of a warning",
+  "features/comment/ui/CommentActions.vue":
+    "the moderator's action on a comment",
+  "features/comment/ui/CommentItem.vue": "the moderator's action on a comment",
+  "features/game-review-edit/ui/GameReviewEditable.vue":
+    "the moderator leaves a warning",
+  "features/topic/ui/TopicCard.vue": "the moderator's action on a topic",
+  "features/moderation-actions/ui/WarningDialog.vue": "the warning dialog",
+  "pages/moderation/ModerationViolators.vue": "the violators by their warnings",
+  "pages/moderation/ModerationWarnings.vue": "the warning log",
+  "pages/profile/moderation/ModerationViolations.vue": "a person's warnings",
+  "pages/rules/RulesExternalLinks.vue":
+    "the rules: a text warning before a shocking link",
+  "pages/warnings/WarningsPage.vue": "the public warning log",
+  "shared/config/helpLinks.ts": "the link to the warning log",
+  "shared/config/moderationSections.ts": "the moderation section of warnings",
+  "widgets/chat-feed/MessageToolbar.vue":
+    "the moderator leaves a warning on a message",
+};
+
+/**
+ * A game or a blog sent to be checked, or waiting for it: the glossary calls
+ * that "премодерация".
+ */
+const SENT_FOR_CHECK = /на проверк|ожида\S* проверк/i;
+
+/**
+ * The files that still say it, until their copy is renamed. The list only
+ * shrinks: a file that stops saying it may leave, a new one may not join.
+ */
+const SENT_FOR_CHECK_LEFT = new Set([
+  "pages/moderation/lib/labels.ts",
+  "widgets/sidebar/BlogPanel.vue",
+  "widgets/sidebar/GamePanel.vue",
+]);
+
+/**
  * What draws as a colour pictograph: Unicode's own property, since the blocks
  * mix in the site's monochrome symbols, plus the variation selector U+FE0F.
  */
@@ -357,6 +411,36 @@ describe("interface copy", () => {
     expect(offenders).toEqual([]);
     // A rule that reads nothing passes.
     expect(scanned).toBeGreaterThan(300);
+  });
+
+  it("never calls a vote a бюллетень", () => {
+    const offenders = sourceFiles()
+      .filter((file) =>
+        copyOf(file, rawOf(file)).some((part) => BALLOT.test(part)),
+      )
+      .map((file) => `${where(file)}: a vote in a poll is a "голос"`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("says предупреждение only for the moderation warning", () => {
+    const users = sourceFiles()
+      .filter((file) => WARNING_WORD.test(rawOf(file)))
+      .filter((file) =>
+        copyOf(file, rawOf(file)).some((part) => WARNING_WORD.test(part)),
+      )
+      .map(where)
+      .sort();
+    expect(users).toEqual(Object.keys(WARNING_WORD_ALLOWED).sort());
+  });
+
+  it("calls the check before publication a премодерация", () => {
+    const offenders = sourceFiles()
+      .filter((file) => !SENT_FOR_CHECK_LEFT.has(where(file)))
+      .filter((file) =>
+        copyOf(file, rawOf(file)).some((part) => SENT_FOR_CHECK.test(part)),
+      )
+      .map((file) => `${where(file)}: the check is a "премодерация"`);
+    expect(offenders).toEqual([]);
   });
 
   it.each([

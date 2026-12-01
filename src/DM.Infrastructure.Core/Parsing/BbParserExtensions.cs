@@ -4,7 +4,9 @@ using DM.Infrastructure.Core.Parsing.Visitors;
 namespace DM.Infrastructure.Core.Parsing;
 
 /// <summary>
-/// Rendering through the visibility filter of <see cref="PermissionFilter"/>.
+/// Rendering in three steps: the parse, the policy of <see cref="PermissionFilter"/> applied
+/// to the tree, and the output of the tree it leaves, which reads neither the viewer nor
+/// the context.
 /// </summary>
 /// <remarks>
 /// No pass over the string stands before the parse or after it: every pass with a
@@ -13,24 +15,22 @@ namespace DM.Infrastructure.Core.Parsing;
 public static class BbParserExtensions
 {
     /// <summary>
-    /// Render to HTML through the filter of <paramref name="ctx"/>.
+    /// Render to HTML through the policy of <paramref name="ctx"/>.
     /// </summary>
     public static string RenderHtml(this IBbParser parser, string input, RenderContext ctx)
     {
         if (string.IsNullOrEmpty(input)) return string.Empty;
 
-        var plan = PermissionFilter.Prepare(ctx);
-        return parser.Parse(input).ToHtml(plan.Filter, plan.Transform);
+        return PermissionFilter.Apply(parser.Parse(input), ctx).ToHtml();
     }
 
     /// <summary>
-    /// Render to plain text through the filter of <paramref name="ctx"/>.
+    /// Render to plain text through the policy of <paramref name="ctx"/>.
     /// </summary>
     public static string RenderText(this IBbParser parser, string input, RenderContext ctx)
     {
         if (string.IsNullOrEmpty(input)) return string.Empty;
 
-        var plan = PermissionFilter.Prepare(ctx);
-        return parser.Parse(input).ToText(plan.Filter, plan.Transform);
+        return PermissionFilter.Apply(parser.Parse(input), ctx).ToText();
     }
 }

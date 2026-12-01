@@ -33,8 +33,6 @@ public class CharacterStatusTransitionsShould : CharacterServiceTestBase
     {
         { CharacterStatusTransition.Accept, CharacterStatus.UnderReview, CharacterIntention.Accept,
             CharacterStatus.Active, EventType.StatusCharacterAccepted },
-        { CharacterStatusTransition.Accept, CharacterStatus.Declined, CharacterIntention.Accept,
-            CharacterStatus.Active, EventType.StatusCharacterAccepted },
         { CharacterStatusTransition.Decline, CharacterStatus.UnderReview, CharacterIntention.Decline,
             CharacterStatus.Declined, EventType.StatusCharacterDeclined },
         { CharacterStatusTransition.Kill, CharacterStatus.Active, CharacterIntention.Kill,
@@ -111,6 +109,8 @@ public class CharacterStatusTransitionsShould : CharacterServiceTestBase
     {
         { CharacterStatusTransition.Accept, CharacterStatus.Active },
         { CharacterStatusTransition.Accept, CharacterStatus.Retired },
+        // A declined application is seen by nobody, so nothing brings it back into the game.
+        { CharacterStatusTransition.Accept, CharacterStatus.Declined },
         { CharacterStatusTransition.Decline, CharacterStatus.Active },
         { CharacterStatusTransition.Decline, CharacterStatus.Declined },
         { CharacterStatusTransition.Kill, CharacterStatus.Retired },
@@ -169,10 +169,9 @@ public class CharacterStatusTransitionsShould : CharacterServiceTestBase
     }
 
     // The game's blacklist does not stand between a lead and his own moves: he accepts the
-    // application he declined, or one the entry declined, revives the character he killed and
-    // brings back the one he exiled, whoever the list holds.
+    // application under review, revives the character he killed and brings back the one he
+    // exiled, whoever the list holds.
     [Theory]
-    [InlineData(CharacterStatusTransition.Accept, CharacterStatus.Declined)]
     [InlineData(CharacterStatusTransition.Accept, CharacterStatus.UnderReview)]
     [InlineData(CharacterStatusTransition.Resurrect, CharacterStatus.Retired)]
     [InlineData(CharacterStatusTransition.Readmit, CharacterStatus.Retired)]

@@ -12,11 +12,11 @@ namespace DM.Tools.Seeder.Seeding;
 internal sealed partial class DataSeeder
 {
     /// <remarks>
-    /// An invitation is a token, and the token sweep deletes every token a week after it was issued by
-    /// the server's clock (AccountRetentionPolicy.TokenRetention), however long the invitation itself is
-    /// valid. These are issued hours before the epoch, so they live only on a stand seeded on the live
-    /// clock and looked at within the week. A stand seeded on a pinned past epoch (scripts/visual/rebuild.mjs)
-    /// gets them expired already (InvitationPolicy), and the first sweep deletes them.
+    /// An invitation is a token, and the token sweep deletes it by the server's clock once the invitation
+    /// has expired and a week more has passed (AccountRetentionPolicy.TokenRetention over InvitationPolicy).
+    /// These are issued hours before the epoch, so they live on a stand seeded on the live clock and looked
+    /// at within the invitation's month. A stand seeded on a pinned past epoch (scripts/visual/rebuild.mjs)
+    /// gets them expired already, and a sweep deletes them a week after they expired.
     /// The invitees are staff and a newbie, the names a roster draws by role.
     /// </remarks>
     private async Task SeedPendingInvitations(List<DbUser> users, ComprehensiveSeedResult result)
