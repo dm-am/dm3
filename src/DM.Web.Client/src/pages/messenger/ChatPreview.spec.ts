@@ -4,11 +4,7 @@
 
 // The last message on one line with the markup out: a <br /> becomes a space.
 
-// The device is in Moscow for the file (see "the time of the last message").
-const MACHINE_ZONE = process.env.TZ;
-process.env.TZ = "Europe/Moscow";
-
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount } from "@vue/test-utils";
 import { mountPage } from "@/shared/lib/testing/mountPage";
 import type { Chat } from "@/entities/message";
@@ -16,6 +12,9 @@ import { createMockChat } from "@/entities/message/model/store.fixtures";
 import { asServed } from "@/shared/api/models";
 import { setAccountTimeZone } from "@/shared/lib/utils/timeZone";
 import ChatPreview from "./ChatPreview.vue";
+
+/** The zone of the machine, restored after every test that moves the device. */
+const MACHINE_ZONE = process.env.TZ;
 
 enableAutoUnmount(afterEach);
 
@@ -77,13 +76,15 @@ describe("ChatPreview", () => {
 
 // The time of the last message on the site's clock: the account's zone for a
 // reader; the time for today, the date for older.
+// The device is in Moscow around each test, so any order or re-run sees the same.
 describe("the time of the last message", () => {
+  beforeEach(() => {
+    process.env.TZ = "Europe/Moscow";
+  });
+
   afterEach(() => {
     setAccountTimeZone(null);
     vi.useRealTimers();
-  });
-
-  afterAll(() => {
     if (MACHINE_ZONE === undefined) delete process.env.TZ;
     else process.env.TZ = MACHINE_ZONE;
   });

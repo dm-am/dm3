@@ -4,19 +4,10 @@
 
 // The strip's times are on the site's clock: the account's zone for a reader.
 // The device is in Moscow, the account in Tokyo, six hours apart, and the
-// moments make the two disagree about the day as well.
-const MACHINE_ZONE = process.env.TZ;
-process.env.TZ = "Europe/Moscow";
+// moments make the two disagree about the day as well. The device is in Moscow
+// around each test, so any order or re-run sees the same.
 
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import type {
@@ -70,8 +61,12 @@ function render(liveStartsUtc: string) {
   });
 }
 
+/** The zone of the machine, restored after every test that moves the device. */
+const MACHINE_ZONE = process.env.TZ;
+
 describe("the events strip for a reader in Tokyo on a device in Moscow", () => {
   beforeEach(() => {
+    process.env.TZ = "Europe/Moscow";
     setActivePinia(createPinia());
     setAccountTimeZone("Asia/Tokyo");
   });
@@ -79,9 +74,6 @@ describe("the events strip for a reader in Tokyo on a device in Moscow", () => {
   afterEach(() => {
     vi.useRealTimers();
     setAccountTimeZone(null);
-  });
-
-  afterAll(() => {
     if (MACHINE_ZONE === undefined) delete process.env.TZ;
     else process.env.TZ = MACHINE_ZONE;
   });

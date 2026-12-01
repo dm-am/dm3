@@ -2,18 +2,7 @@
  * @vitest-environment jsdom
  */
 
-const MACHINE_ZONE = process.env.TZ;
-process.env.TZ = "Europe/Moscow";
-
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-  afterEach,
-  afterAll,
-} from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import FormField from "@/shared/ui/Form/FormField.vue";
 import CreatePollForm from "./CreatePollForm.vue";
@@ -30,7 +19,12 @@ vi.mock("@/entities/user", () => ({
   userIsSeniorModerator: () => true,
 }));
 
+/** The zone of the machine, restored after every test. */
+const MACHINE_ZONE = process.env.TZ;
+
+// The device is in Moscow around each test, so any order or re-run sees the same.
 beforeEach(() => {
+  process.env.TZ = "Europe/Moscow";
   createPoll.mockReset();
   vi.useFakeTimers({
     now: new Date("2026-10-06T02:30:00Z"),
@@ -41,9 +35,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = "";
-});
-
-afterAll(() => {
   if (MACHINE_ZONE === undefined) delete process.env.TZ;
   else process.env.TZ = MACHINE_ZONE;
 });

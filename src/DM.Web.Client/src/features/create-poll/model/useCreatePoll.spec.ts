@@ -2,20 +2,11 @@
  * @vitest-environment node
  */
 
-// The device is in Moscow for the file, set before anything reads the clock.
-const MACHINE_ZONE = process.env.TZ;
-process.env.TZ = "Europe/Moscow";
-
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-  afterEach,
-  afterAll,
-} from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { setAccountTimeZone } from "@/shared/lib/utils/timeZone";
+
+/** The zone of the machine, restored after every test that moves the device. */
+const MACHINE_ZONE = process.env.TZ;
 
 const { createPoll } = vi.hoisted(() => ({ createPoll: vi.fn() }));
 
@@ -136,8 +127,10 @@ describe("useCreatePoll", () => {
   });
 });
 
+// The device is in Moscow around each test, so any order or re-run sees the same.
 describe("useCreatePoll dates", () => {
   beforeEach(() => {
+    process.env.TZ = "Europe/Moscow";
     createPoll.mockReset();
     createPoll.mockResolvedValue({ data: { id: "p-1" }, error: null });
   });
@@ -145,9 +138,6 @@ describe("useCreatePoll dates", () => {
   afterEach(() => {
     vi.useRealTimers();
     setAccountTimeZone(null);
-  });
-
-  afterAll(() => {
     if (MACHINE_ZONE === undefined) delete process.env.TZ;
     else process.env.TZ = MACHINE_ZONE;
   });
