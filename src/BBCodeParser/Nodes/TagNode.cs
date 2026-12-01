@@ -31,6 +31,11 @@ namespace BBCodeParser.Nodes
         public string OpeningText { get; }
         public string ClosingText { get; private set; }
 
+        // DM3 addition against the original: where both tags start in the text the
+        // parser read (NodeTree.Source), -1 for one that is not there.
+        public int OpeningIndex { get; internal set; } = -1;
+        public int ClosingIndex { get; private set; } = -1;
+
         // The constructor of the original, for a tree built by hand: such a node
         // counts as closed.
         public TagNode(Tag tag, Node parent, string attributeValue)
@@ -51,10 +56,11 @@ namespace BBCodeParser.Nodes
             ParentNode = parent;
         }
 
-        internal void Close(string closingText)
+        internal void Close(string closingText, int closingIndex)
         {
             IsClosed = true;
             ClosingText = closingText;
+            ClosingIndex = closingIndex;
         }
 
         // DM3 change against the original: the three renderers folded into one

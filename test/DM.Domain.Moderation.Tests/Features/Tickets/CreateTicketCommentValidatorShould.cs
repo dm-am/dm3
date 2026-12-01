@@ -3,6 +3,7 @@ using DM.Domain.Core.Enums;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Moderation.Features.Tickets;
 using DM.Testing;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -18,7 +19,7 @@ public class CreateTicketCommentValidatorShould : UnitTestBase
     {
         nestingLimit = Mock<IBbCodeNestingLimit>();
         nestingLimit.IsWithinLimit(Arg.Any<string>()).Returns(true);
-        validator = new CreateTicketCommentValidator(nestingLimit);
+        validator = new CreateTicketCommentValidator(nestingLimit, MarkupChecks.HidingMarkup);
     }
 
     /// <summary>

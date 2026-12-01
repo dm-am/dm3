@@ -13,7 +13,8 @@ internal class CreateGameValidator : AbstractValidator<CreateGame>
     public CreateGameValidator(
         IUserLookupService userLookupService,
         IUserBlacklistChecker userBlacklistChecker,
-        IIdentityProvider identityProvider)
+        IIdentityProvider identityProvider,
+        IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(g => g.Title)
             .NotEmpty().WithMessage(ValidationError.Empty)
@@ -33,8 +34,8 @@ internal class CreateGameValidator : AbstractValidator<CreateGame>
 
         // The Profile surface declares no [private]: the tag belongs to the posts, not to the game page.
         RuleFor(g => g.Info)
-            .Must(info => !PrivateBlockMarkup.ContainsPrivateMarkup(info))
-            .WithMessage(g => PrivateBlockMarkup.DescribeSurfaceRefusal(g.Info));
+            .Must(info => hidingMarkup.SurfaceRefusal(info) is null)
+            .WithMessage(g => hidingMarkup.SurfaceRefusal(g.Info)!);
 
         RuleFor(g => g.CommentsAccessMode)
             .IsInEnum().WithMessage(ValidationError.Invalid);

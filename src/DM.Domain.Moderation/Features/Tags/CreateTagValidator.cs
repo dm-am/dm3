@@ -6,7 +6,7 @@ namespace DM.Domain.Moderation.Features.Tags;
 
 internal class CreateTagValidator : AbstractValidator<CreateTag>
 {
-    public CreateTagValidator()
+    public CreateTagValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(t => t.GroupId)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -20,8 +20,8 @@ internal class CreateTagValidator : AbstractValidator<CreateTag>
 
         // The hint surface erases a hidden block for every reader, so it is refused with the reason.
         RuleFor(t => t.Description)
-            .Must(description => !PrivateBlockMarkup.ContainsPrivateMarkup(description))
-            .WithMessage(t => PrivateBlockMarkup.DescribeSurfaceRefusal(t.Description));
+            .Must(description => hidingMarkup.SurfaceRefusal(description) is null)
+            .WithMessage(t => hidingMarkup.SurfaceRefusal(t.Description)!);
 
         RuleFor(t => t.SortOrder)
             .GreaterThanOrEqualTo(0).WithMessage(ValidationError.Invalid);
