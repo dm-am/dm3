@@ -1,7 +1,15 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { Tooltip } from "@/shared/ui/Tooltip";
@@ -335,6 +343,12 @@ describe("RegistrationForm", () => {
 
     // Younger than the minimum fill time, as after a password manager.
     clock.now = 1900;
+    // Only the timeout of the wait: Date.now is the fixtures' clock, and
+    // flushPromises runs on setImmediate.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
 
     await wrapper.find("#registration-password").setValue("correct horse");
     await acceptRules(wrapper);
@@ -347,7 +361,11 @@ describe("RegistrationForm", () => {
       "true",
     );
 
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    vi.advanceTimersByTime(99);
+    await flushPromises();
+    expect(register).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1);
     await flushPromises();
 
     expect(register).toHaveBeenCalledTimes(1);
