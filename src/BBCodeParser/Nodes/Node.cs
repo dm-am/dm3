@@ -34,9 +34,7 @@ namespace BBCodeParser.Nodes
             StringBuilder output,
             Stack<EmitStep> pending,
             EmitStep step,
-            Dictionary<string, string> securitySubstitutions,
-            Func<Node, bool> filter,
-            Func<Node, string, string> filterAttributeValue);
+            Dictionary<string, string> securitySubstitutions);
 
         /// <summary>
         /// Walk the tree rooted at <paramref name="root"/> without recursion
@@ -46,18 +44,11 @@ namespace BBCodeParser.Nodes
             Node root,
             EmitMode mode,
             Dictionary<string, string> securitySubstitutions,
-            Dictionary<string, string> aliasSubstitutions,
-            Func<Node, bool> filter,
-            Func<Node, string, string> filterAttributeValue)
+            Dictionary<string, string> aliasSubstitutions)
         {
             var output = new StringBuilder();
             var pending = new Stack<EmitStep>();
             pending.Push(new EmitStep(root, mode, aliasSubstitutions));
-
-            // DM3 addition against the original: a tag the filter leaves with
-            // nothing to hold is left out with what the filter erased (see
-            // Visibility).
-            filter = Visibility.Of(filter);
 
             // DM3 addition against the original: set when the last thing written
             // closed a block that ends its line (Tag.DropsLineBreakAfter), and
@@ -82,7 +73,7 @@ namespace BBCodeParser.Nodes
                 }
 
                 lineEnded = false;
-                step.Node.Emit(output, pending, step, securitySubstitutions, filter, filterAttributeValue);
+                step.Node.Emit(output, pending, step, securitySubstitutions);
             }
 
             return output.ToString();
@@ -98,43 +89,11 @@ namespace BBCodeParser.Nodes
         internal void PushChildren(
             Stack<EmitStep> pending,
             EmitMode childMode,
-            Dictionary<string, string> childAliasSubstitutions,
-            Func<Node, bool> filter)
+            Dictionary<string, string> childAliasSubstitutions)
         {
-            // DM3 addition against the original: a line left with nothing but what
-            // the filter erases goes with one of its line breaks (see ErasedLines).
-            bool[] shown = null;
-            Dictionary<int, TextNode> trimmed = null;
-            if (filter != null)
-            {
-                shown = new bool[ChildNodes.Count];
-                for (var i = 0; i < ChildNodes.Count; i++)
-                {
-                    shown[i] = filter(ChildNodes[i]);
-                }
-
-                trimmed = ErasedLines.Trim(this, shown);
-            }
-
             for (var i = ChildNodes.Count - 1; i >= 0; i--)
             {
-                var childNode = ChildNodes[i];
-                if (shown != null && !shown[i])
-                {
-                    continue;
-                }
-
-                if (trimmed != null && trimmed.TryGetValue(i, out var text))
-                {
-                    if (text == null)
-                    {
-                        continue;
-                    }
-
-                    childNode = text;
-                }
-
-                pending.Push(new EmitStep(childNode, childMode, childAliasSubstitutions));
+                pending.Push(new EmitStep(ChildNodes[i], childMode, childAliasSubstitutions));
             }
         }
 

@@ -43,34 +43,43 @@ namespace BBCodeParser.Nodes
 
         internal readonly List<UnmatchedClosing> unmatchedClosings = new List<UnmatchedClosing>();
 
+        // DM3 change against the original: the filter is applied by a pass of its
+        // own, not by the output, so the output decides nothing (TreeFilter).
+
+        /// <summary>
+        /// A copy of the tree with only what <paramref name="filter"/> shows, and
+        /// each attribute value as <paramref name="filterAttributeValue"/> gives it.
+        /// </summary>
+        public NodeTree Filter(Func<Node, bool> filter, Func<Node, string, string> filterAttributeValue = null) =>
+            TreeFilter.Apply(this, new NodeTree(securitySubstitutions, aliasSubstitutions, textSubstitutions),
+                filter, filterAttributeValue);
+
         // DM3 change against the original: each entry point starts the one iterative walk of Node.Render.
-        public string ToHtml(Func<Node, bool> filter = null, Func<Node, string, string> filterAttributeValue = null)
+        public string ToHtml()
         {
-            return Render(this, EmitMode.Html, securitySubstitutions, aliasSubstitutions, filter, filterAttributeValue);
+            return Render(this, EmitMode.Html, securitySubstitutions, aliasSubstitutions);
         }
 
         // DM3 change against the original: no HTML escaping and the text
         // substitutions, so a reader of plain text gets no entities to undo.
-        public string ToText(Func<Node, bool> filter = null, Func<Node, string, string> filterAttributeValue = null)
+        public string ToText()
         {
-            return Render(this, EmitMode.Text, null, textSubstitutions, filter, filterAttributeValue);
+            return Render(this, EmitMode.Text, null, textSubstitutions);
         }
 
-        public string ToBb(Func<Node, bool> filter = null, Func<Node, string, string> filterAttributeValue = null)
+        public string ToBb()
         {
             // Security substitutions stay off: this gives back the source as typed.
-            return Render(this, EmitMode.Bb, null, null, filter, filterAttributeValue);
+            return Render(this, EmitMode.Bb, null, null);
         }
 
         internal override void Emit(
             StringBuilder output,
             Stack<EmitStep> pending,
             EmitStep step,
-            Dictionary<string, string> securitySubstitutions,
-            Func<Node, bool> filter,
-            Func<Node, string, string> filterAttributeValue)
+            Dictionary<string, string> securitySubstitutions)
         {
-            PushChildren(pending, step.Mode, step.AliasSubstitutions, filter);
+            PushChildren(pending, step.Mode, step.AliasSubstitutions);
         }
     }
 }

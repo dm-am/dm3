@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using AwesomeAssertions;
 using BBCodeParser;
+using BBCodeParser.Nodes;
 using BBCodeParser.Tags;
 using Xunit;
 
@@ -71,9 +73,56 @@ public class BbTreeWalkShould
             "[pre]a -- b[/pre][empty][/empty][tab]a < b & c");
     }
 
+    private const string Hidden = "[quote=\"Автор\"]до [b][hide]тайна[/hide][/b] после[/quote]";
+
+    [Fact]
+    public void LeaveTheParsedTreeWholeWhenTheFilterErasesANode()
+    {
+        var tree = Parse(Hidden);
+
+        var filtered = tree.Filter(ShowsNoHidingTag);
+
+        filtered.ToBb().Should().Be("[quote=\"Автор\"]до  после[/quote]");
+        tree.ToBb().Should().Be(Hidden);
+    }
+
+    [Fact]
+    public void HoldNothingTheFilterErasesInTheFilteredTree()
+    {
+        var filtered = Parse(Hidden).Filter(ShowsNoHidingTag);
+
+        // The [b] left with nothing goes from the tree, not only from the output.
+        Descendants(filtered).OfType<TagNode>().Select(tag => tag.Tag.Name).Should().Equal("quote");
+        Descendants(filtered).OfType<TextNode>().Should().NotContain(text => text.Text.Contains("тайна"));
+    }
+
+    [Fact]
+    public void CarryTheAttributeValueTheFilterGivesIntoTheOutput()
+    {
+        var filtered = Parse(Hidden).Filter(ShowsNoHidingTag, (_, value) => value + " и другие");
+
+        filtered.ToHtml().Should().StartWith("<div class=\"quote\"><div class=\"quote-author\">Автор и другие</div>");
+    }
+
+    private static bool ShowsNoHidingTag(Node node) => node is not TagNode { Tag.Hides: true };
+
+    private static IEnumerable<Node> Descendants(Node root)
+    {
+        var pending = new Stack<Node>(root.Children);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            yield return node;
+            foreach (var child in node.Children)
+            {
+                pending.Push(child);
+            }
+        }
+    }
+
     // The tag set is built here, not taken from BbParserProvider: product changes must not move
     // these strings.
-    private static BBCodeParser.Nodes.NodeTree Parse()
+    private static NodeTree Parse(string input = Fixture)
     {
         var tags = new Tag[]
         {
@@ -84,12 +133,13 @@ public class BbTreeWalkShould
             new CodeTag("code", "<pre>", "</pre>"),
             new PreformattedTag("pre", "<pre class=\"p\">", "</pre>"),
             new("empty", "<span>", "</span>"),
-            new("tab", "&nbsp;")
+            new("tab", "&nbsp;"),
+            new("hide", "<span class=\"h\">", "</span>", withAttribute: false, sealedByOwnTag: true) { Hides = true }
         };
 
         var aliases = new Dictionary<string, string> { { "--", "&ndash;" }, { "\n", "<br />" } };
         var text = new Dictionary<string, string> { { "--", "~" } };
 
-        return new BbParser(tags, BbParser.SecuritySubstitutions, aliases, textSubstitutions: text).Parse(Fixture);
+        return new BbParser(tags, BbParser.SecuritySubstitutions, aliases, textSubstitutions: text).Parse(input);
     }
 }

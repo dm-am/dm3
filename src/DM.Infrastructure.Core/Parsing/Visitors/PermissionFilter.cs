@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using BBCodeParser.Nodes;
 using BBCodeParser.Tags;
@@ -7,27 +6,21 @@ using DM.Domain.Core.Content;
 namespace DM.Infrastructure.Core.Parsing.Visitors;
 
 /// <summary>
-/// The filter and transform delegates of
-/// <see cref="NodeTree.ToHtml(System.Func{Node, bool}, System.Func{Node, string, string})"/>
-/// for the hiding tags (<see cref="BBCodeParser.Tags.Tag.Hides"/>) and for the
-/// pictures and links of files the viewer does not read
-/// (<see cref="RenderContext.WithheldUploadIds"/>, <see cref="RenderContext.WithholdsEveryUpload"/>). [mod] is public on read and gated
-/// on write (ModBlockSanitizer). A node the filter refuses is skipped with its
-/// subtree, leaving no trace.
+/// The visibility policy, applied as a pass over the parsed tree: the hiding tags
+/// (<see cref="BBCodeParser.Tags.Tag.Hides"/>) and the pictures and links of files the
+/// viewer does not read (<see cref="RenderContext.WithheldUploadIds"/>,
+/// <see cref="RenderContext.WithholdsEveryUpload"/>). [mod] is public on read and gated
+/// on write (ModBlockSanitizer). A node the policy refuses leaves the tree with its
+/// subtree, without trace, and the output renders what is left without the context.
 /// </summary>
 public static class PermissionFilter
 {
-    /// <summary>The filter and transform delegates the tree walker needs.</summary>
-    public readonly record struct FilterPlan(
-        Func<Node, bool> Filter,
-        Func<Node, string, string> Transform);
-
     /// <summary>
-    /// Build a filter plan for the given render context.
+    /// The tree as <paramref name="ctx"/> may read it: a copy without what the viewer
+    /// does not read, each [private] block carrying its recipients on a page.
     /// </summary>
-    public static FilterPlan Prepare(RenderContext ctx) =>
-        new(Filter: node => IsNodeVisible(node, ctx),
-            Transform: (node, rendered) => Transform(node, rendered, ctx));
+    public static NodeTree Apply(NodeTree tree, RenderContext ctx) =>
+        tree.Filter(node => IsNodeVisible(node, ctx), (node, value) => Transform(node, value, ctx));
 
     private static bool IsNodeVisible(Node node, RenderContext ctx)
     {

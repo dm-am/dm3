@@ -3,7 +3,6 @@
 // package BBCodeParser 1.0.0 was built from: upstream commit
 // c2ccefdf9d657e130186b60fc253821c7af4e168.
 
-using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Text;
@@ -56,6 +55,15 @@ namespace BBCodeParser.Nodes
             ParentNode = parent;
         }
 
+        // DM3 addition against the original: the node in the copy the filter pass
+        // makes of its tree (TreeFilter), with the attribute value the pass gives.
+        internal TagNode(TagNode original, Node parent, string attributeValue)
+            : this(original.Tag, parent, attributeValue, original.Parameters, original.IsBroken, original.OpeningText)
+        {
+            IsClosed = original.IsClosed;
+            ClosingText = original.ClosingText;
+        }
+
         internal void Close(string closingText, int closingIndex)
         {
             IsClosed = true;
@@ -64,37 +72,32 @@ namespace BBCodeParser.Nodes
         }
 
         // DM3 change against the original: the three renderers folded into one
-        // step. The filter now reaches the children of a code tag as well, and a
-        // list prints the text between its items (EmitList).
+        // step, and a list prints the text between its items (EmitList).
         internal override void Emit(
             StringBuilder output,
             Stack<EmitStep> pending,
             EmitStep step,
-            Dictionary<string, string> securitySubstitutions,
-            Func<Node, bool> filter,
-            Func<Node, string, string> filterAttributeValue)
+            Dictionary<string, string> securitySubstitutions)
         {
             var mode = step.Mode;
 
-            if (RendersAsWritten(filter, out var content))
+            if (RendersAsWritten(out var content))
             {
-                EmitAsWritten(output, pending, step, securitySubstitutions, filter);
+                EmitAsWritten(output, pending, step, securitySubstitutions);
                 return;
             }
 
             if (Tag is ContentTag contentTag)
             {
-                EmitContent(output, mode, contentTag, content, filter);
+                EmitContent(output, mode, contentTag, content);
                 return;
             }
 
-            var attributeValue = filterAttributeValue == null
-                ? AttributeValue
-                : filterAttributeValue(this, AttributeValue);
+            var attributeValue = AttributeValue;
 
             if (mode == EmitMode.Html && Tag is ListTag)
             {
-                EmitList(pending, step, filter, attributeValue);
+                EmitList(pending, step, attributeValue);
                 return;
             }
 
@@ -132,7 +135,7 @@ namespace BBCodeParser.Nodes
                 }
             }
 
-            PushChildren(pending, childMode, childAliasSubstitutions, filter);
+            PushChildren(pending, childMode, childAliasSubstitutions);
         }
 
         private string RebuildOpening(string attributeValue) =>
@@ -147,7 +150,7 @@ namespace BBCodeParser.Nodes
         // DM3 addition against the original: a broken tag, an unclosed one and a
         // content tag without an accepted value render as typed. A hiding node
         // stays a block.
-        private bool RendersAsWritten(Func<Node, bool> filter, out string content)
+        private bool RendersAsWritten(out string content)
         {
             content = null;
             if (Tag.Hides)
@@ -165,7 +168,7 @@ namespace BBCodeParser.Nodes
                 return false;
             }
 
-            content = ReadContent(contentTag, filter);
+            content = ReadContent(contentTag);
             return content == null;
         }
 
@@ -173,20 +176,11 @@ namespace BBCodeParser.Nodes
         /// The value of a closed content tag, or null when the node holds anything
         /// but text or text the tag does not accept.
         /// </summary>
-        /// <remarks>
-        /// DM3 addition against the original: what the filter leaves out is not
-        /// held, so an erased block inside a link does not reveal itself.
-        /// </remarks>
-        private string ReadContent(ContentTag contentTag, Func<Node, bool> filter)
+        private string ReadContent(ContentTag contentTag)
         {
             var raw = new StringBuilder();
             foreach (var child in ChildNodes)
             {
-                if (filter != null && !filter(child))
-                {
-                    continue;
-                }
-
                 if (child is not TextNode textNode)
                 {
                     return null;
@@ -198,8 +192,7 @@ namespace BBCodeParser.Nodes
             return contentTag.ReadContent(raw.ToString());
         }
 
-        private void EmitContent(StringBuilder output, EmitMode mode, ContentTag contentTag, string content,
-            Func<Node, bool> filter)
+        private void EmitContent(StringBuilder output, EmitMode mode, ContentTag contentTag, string content)
         {
             switch (mode)
             {
@@ -213,10 +206,7 @@ namespace BBCodeParser.Nodes
                     output.Append(OpeningAsTyped);
                     foreach (var child in ChildNodes)
                     {
-                        if (filter == null || filter(child))
-                        {
-                            output.Append(((TextNode)child).Text);
-                        }
+                        output.Append(((TextNode)child).Text);
                     }
 
                     output.Append(ClosingAsTyped);
@@ -238,8 +228,7 @@ namespace BBCodeParser.Nodes
             StringBuilder output,
             Stack<EmitStep> pending,
             EmitStep step,
-            Dictionary<string, string> securitySubstitutions,
-            Func<Node, bool> filter)
+            Dictionary<string, string> securitySubstitutions)
         {
             output.Append(Literal(OpeningAsTyped, step.Mode, securitySubstitutions));
             if (IsClosed && ClosingText != null)
@@ -247,7 +236,7 @@ namespace BBCodeParser.Nodes
                 pending.Push(new EmitStep(Literal(ClosingText, step.Mode, securitySubstitutions)));
             }
 
-            PushChildren(pending, step.Mode, step.AliasSubstitutions, filter);
+            PushChildren(pending, step.Mode, step.AliasSubstitutions);
         }
 
         private static string Literal(string text, EmitMode mode, Dictionary<string, string> securitySubstitutions) =>
@@ -267,7 +256,6 @@ namespace BBCodeParser.Nodes
         private void EmitList(
             Stack<EmitStep> pending,
             EmitStep step,
-            Func<Node, bool> filter,
             string attributeValue)
         {
             var openHtml = Tag.GetOpenHtml(this, attributeValue);
@@ -278,11 +266,6 @@ namespace BBCodeParser.Nodes
 
             foreach (var childNode in ChildNodes)
             {
-                if (filter != null && !filter(childNode))
-                {
-                    continue;
-                }
-
                 if (childNode is TextNode textNode)
                 {
                     var betweenItems = textNode.Text.Trim();
