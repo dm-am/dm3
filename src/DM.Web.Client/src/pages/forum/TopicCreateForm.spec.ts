@@ -99,6 +99,29 @@ describe("TopicsList create form", () => {
     expect(wrapper.find("form.create-topic-form").exists()).toBe(false);
   });
 
+  // The 400 that [Required] on CreateTopicRequest.Text gives over HTTP
+  // (TopicControllerShould.PostTopicWithBlankTextNamesTheTextField).
+  it("puts the server's refusal of an empty text under the text field", async () => {
+    mockCreateTopic.mockResolvedValue({
+      data: null,
+      error: {
+        type: "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+        title: "One or more validation errors occurred.",
+        status: 400,
+        errors: { Text: ["Текст обязателен"] },
+        traceId: "trace",
+      },
+    });
+    const wrapper = await mountList();
+
+    await create(wrapper);
+
+    expect(wrapper.get('[id^="text-"][id$="-error-0"]').text()).toBe(
+      "Текст обязателен",
+    );
+    expect(wrapper.find(".create-topic-error").exists()).toBe(false);
+  });
+
   it("prints a refusal the interceptor says nothing about", async () => {
     mockCreateTopic.mockResolvedValue({
       data: null,

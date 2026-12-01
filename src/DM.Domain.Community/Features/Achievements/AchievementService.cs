@@ -4,8 +4,10 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using DM.Domain.Community.Authorization;
 using DM.Domain.Community.Features.Icons;
 using DM.Domain.Core.Abstractions;
+using DM.Domain.Core.Authorization;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Core.Users;
 using FluentValidation;
@@ -15,6 +17,7 @@ namespace DM.Domain.Community.Features.Achievements;
 /// <inheritdoc />
 internal class AchievementService : IAchievementService
 {
+    private readonly IIntentionManager _intentionManager;
     private readonly IAchievementRepository _repository;
     private readonly IUserLookupService _userLookup;
     private readonly IDateTimeProvider _clock;
@@ -23,6 +26,7 @@ internal class AchievementService : IAchievementService
     private readonly IValidator<UpdateAchievementCategory> _updateCategoryValidator;
 
     public AchievementService(
+        IIntentionManager intentionManager,
         IAchievementRepository repository,
         IUserLookupService userLookup,
         IDateTimeProvider clock,
@@ -30,6 +34,7 @@ internal class AchievementService : IAchievementService
         IValidator<UpdateAchievementType> updateTypeValidator,
         IValidator<UpdateAchievementCategory> updateCategoryValidator)
     {
+        _intentionManager = intentionManager;
         _repository = repository;
         _userLookup = userLookup;
         _clock = clock;
@@ -39,12 +44,22 @@ internal class AchievementService : IAchievementService
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyCollection<AchievementCategory>> GetCategoriesAsync(bool includeInactive = false, CancellationToken ct = default) =>
-        _repository.GetCategoriesAsync(includeInactive, ct);
+    public Task<IReadOnlyCollection<AchievementCategory>> GetCategoriesAsync(bool includeInactive = false, CancellationToken ct = default)
+    {
+        // The active catalog is open to everybody: a profile shows it.
+        if (includeInactive)
+        {
+            _intentionManager.ThrowIfForbidden(AchievementIntention.ManageCatalog);
+        }
+
+        return _repository.GetCategoriesAsync(includeInactive, ct);
+    }
 
     /// <inheritdoc />
     public async Task<AchievementCategory> UpdateCategoryAsync(UpdateAchievementCategory update, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AchievementIntention.ManageCatalog);
+
         await _updateCategoryValidator.ValidateAndThrowAsync(update, ct);
         if (update.IconName != null)
         {
@@ -57,12 +72,22 @@ internal class AchievementService : IAchievementService
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyCollection<AchievementType>> GetTypesAsync(bool includeInactive = false, CancellationToken ct = default) =>
-        _repository.GetTypesAsync(includeInactive, ct);
+    public Task<IReadOnlyCollection<AchievementType>> GetTypesAsync(bool includeInactive = false, CancellationToken ct = default)
+    {
+        // The active catalog is open to everybody: a profile shows it.
+        if (includeInactive)
+        {
+            _intentionManager.ThrowIfForbidden(AchievementIntention.ManageCatalog);
+        }
+
+        return _repository.GetTypesAsync(includeInactive, ct);
+    }
 
     /// <inheritdoc />
     public async Task<AchievementType> CreateTypeAsync(CreateAchievementType create, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AchievementIntention.ManageCatalog);
+
         await _createTypeValidator.ValidateAndThrowAsync(create, ct);
 
         // An unknown category is a 404, not a foreign-key violation.
@@ -81,6 +106,8 @@ internal class AchievementService : IAchievementService
     /// <inheritdoc />
     public async Task<AchievementType> UpdateTypeAsync(UpdateAchievementType update, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AchievementIntention.ManageCatalog);
+
         await _updateTypeValidator.ValidateAndThrowAsync(update, ct);
         _ = await _repository.GetTypeAsync(update.Id, ct)
             ?? throw new HttpException(HttpStatusCode.NotFound, RefusalMessage.AchievementTypeNotFound);
@@ -90,6 +117,8 @@ internal class AchievementService : IAchievementService
     /// <inheritdoc />
     public async Task DeleteTypeAsync(Guid id, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AchievementIntention.ManageCatalog);
+
         // The repository returns silently when the row is absent.
         _ = await _repository.GetTypeAsync(id, ct)
             ?? throw new HttpException(HttpStatusCode.NotFound, RefusalMessage.AchievementTypeNotFound);
