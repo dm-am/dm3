@@ -649,8 +649,8 @@ describe("the guest card", () => {
     expect(library.props).toMatchObject({
       clickToClose: true,
       escToClose: true,
-      focusTrap: undefined,
     });
+    expect(library.props.focusTrap).not.toHaveProperty("initialFocus");
     await w.get(".vfm-content").trigger("keydown", { key: "Escape" });
     expect(w.emitted("close")).toBeUndefined();
   });

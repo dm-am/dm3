@@ -159,6 +159,23 @@ describe("the confirmation window", () => {
     expect(page.style.getPropertyValue("scrollbar-gutter")).toBe("");
   });
 
+  it("puts the page under it out of reach while it is open, and gives the caret back to the opener", async () => {
+    const page = document.createElement("div");
+    page.innerHTML = "<button>Удалить</button>";
+    document.body.appendChild(page);
+    const opener = page.querySelector("button") as HTMLElement;
+    opener.focus();
+    const wrapper = open({ show: false });
+
+    await wrapper.setProps({ show: true });
+    expect(page.hasAttribute("inert")).toBe(true);
+    expect(wrapper.element.closest("[inert]")).toBeNull();
+
+    await wrapper.setProps({ show: false });
+    expect(page.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(opener);
+  });
+
   it("answers the action and the way out", async () => {
     const wrapper = open();
     const buttons = wrapper.findAll(".dialog-actions button");

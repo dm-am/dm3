@@ -71,9 +71,11 @@ defineExpose({
 </script>
 
 <template>
+  <!-- data-over-windows: in reach while a window puts the page out of it (usePageInert). -->
   <div
     ref="bubbleRef"
     role="tooltip"
+    data-over-windows
     class="tooltip"
     :class="[`tooltip--${position.placement}`, { 'tooltip--nested': nested }]"
     :style="bubbleStyle"

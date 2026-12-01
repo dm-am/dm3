@@ -15,6 +15,7 @@ import {
   viewedImage,
 } from "@/shared/lib/composables/useImageViewer";
 import { closeOpenWindows } from "@/shared/lib/composables/useOpenWindows";
+import { OVER_WINDOWS } from "@/shared/lib/composables/usePageInert";
 import ImageViewer from "./ImageViewer.vue";
 
 enableAutoUnmount(afterEach);
@@ -88,6 +89,27 @@ describe("the picture viewer", () => {
     );
 
     expect(viewedImage.value).toBeNull();
+  });
+
+  it("puts the page under it out of reach but the toasts, and gives the caret back to the opener", async () => {
+    const page = document.createElement("div");
+    page.innerHTML = '<button class="opener">Картинка</button>';
+    document.body.appendChild(page);
+    const toasts = document.createElement("div");
+    toasts.setAttribute(OVER_WINDOWS, "");
+    document.body.appendChild(toasts);
+    const opener = page.querySelector(".opener") as HTMLElement;
+    opener.focus();
+
+    await opened();
+    await nextTick();
+    expect(page.hasAttribute("inert")).toBe(true);
+    expect(toasts.hasAttribute("inert")).toBe(false);
+
+    closeImageViewer();
+    await nextTick();
+    expect(page.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(opener);
   });
 
   it("closes with the session, as the windows do", async () => {

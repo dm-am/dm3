@@ -1,4 +1,5 @@
 import { h, render } from "vue";
+import { OVER_WINDOWS } from "@/shared/lib/composables/usePageInert";
 import AnchoredTooltipHost from "./AnchoredTooltipHost.vue";
 
 /**
@@ -36,6 +37,8 @@ function paint(): void {
   if (!host) {
     if (!current) return;
     host = document.createElement("div");
+    // Stays between bubbles: a window opened meanwhile leaves it in reach.
+    host.setAttribute(OVER_WINDOWS, "");
     document.body.appendChild(host);
   }
   render(h(AnchoredTooltipHost, { request: current }), host);

@@ -1,12 +1,13 @@
 import { nextTick, onBeforeUnmount, watch, type Ref } from "vue";
+import { usePageInert } from "./usePageInert";
 import { usePageScrollLock } from "./usePageScrollLock";
 import { useOpenWindow } from "./useOpenWindows";
 
 /**
  * What every self-rolled modal owes its user: focus moves in, cannot leave,
  * comes back on close, and Escape closes. Enter is the form's and the button's.
- * While open it holds the page still (usePageScrollLock), and it closes with
- * the session (useOpenWindows).
+ * While open it holds the page still (usePageScrollLock) and out of reach of a
+ * screen reader (usePageInert), and it closes with the session (useOpenWindows).
  */
 export interface DialogShellOptions {
   /** Whether the dialog is currently open. */
@@ -51,9 +52,20 @@ export function fieldToFocus(root: ParentNode): HTMLElement | null {
   return fields.find(isEmpty) ?? fields[0] ?? null;
 }
 
+/** Focusable elements inside the dialog, in DOM order. */
+function focusables(container: HTMLElement | null): HTMLElement[] {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    ),
+  ).filter((el) => !el.hasAttribute("disabled"));
+}
+
 export function useDialogShell(options: DialogShellOptions) {
   let previouslyFocused: HTMLElement | null = null;
   const page = usePageScrollLock();
+  const inert = usePageInert();
   useOpenWindow(options.show, options.onDismiss);
 
   // Read at once: the window under a question turns inert in the same render.
@@ -72,9 +84,11 @@ export function useDialogShell(options: DialogShellOptions) {
     (show) => {
       if (show) {
         page.hold();
+        inert.hold(options.container.value);
         nextTick(() => options.initialFocus()?.focus({ preventScroll: true }));
       } else {
         page.release();
+        inert.release();
         previouslyFocused?.focus?.();
         previouslyFocused = null;
       }
@@ -83,17 +97,8 @@ export function useDialogShell(options: DialogShellOptions) {
   );
 
   // Unmounting while open is closing, for the caret.
+  // usePageInert gives the page back first, on its own unmount.
   onBeforeUnmount(() => previouslyFocused?.focus?.());
-
-  /** Focusable elements inside the dialog, in DOM order. */
-  function focusables(): HTMLElement[] {
-    if (!options.container.value) return [];
-    return Array.from(
-      options.container.value.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      ),
-    ).filter((el) => !el.hasAttribute("disabled"));
-  }
 
   /**
    * Handles Escape and the Tab trap; true when the event was consumed. Escape
@@ -109,7 +114,7 @@ export function useDialogShell(options: DialogShellOptions) {
 
     if (e.key !== "Tab") return false;
 
-    const items = focusables();
+    const items = focusables(options.container.value);
     if (!items.length) return false;
 
     const first = items[0];

@@ -10,10 +10,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
+import { OVER_WINDOWS } from "@/shared/lib/composables/usePageInert";
 import TooltipBubble from "./TooltipBubble.vue";
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+// The page under an open window goes out of a screen reader's reach; a bubble,
+// drawn at the end of <body> for a control inside the window, stays in it.
+describe("TooltipBubble over a window", () => {
+  it("stays in reach", () => {
+    const wrapper = mount(TooltipBubble, {
+      props: { text: "Подсказка", anchor: () => new DOMRect(0, 0, 10, 10) },
+    });
+
+    expect(wrapper.get(".tooltip").attributes()).toHaveProperty(OVER_WINDOWS);
+    wrapper.unmount();
+  });
 });
 
 describe("TooltipBubble width", () => {

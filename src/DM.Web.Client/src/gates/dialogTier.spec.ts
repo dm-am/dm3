@@ -129,6 +129,21 @@ describe("the dialog tier", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("puts the page under every window out of a screen reader's reach", () => {
+    // aria-modal alone leaves the page readable in many screen readers, and
+    // Tab may still leave a window without a trap of its own. usePageInert
+    // makes the page inert, the toasts and the tooltips aside, and a window
+    // reaches it directly or through its dialog shell.
+    const offenders = WINDOWS.filter((path) => {
+      const source = readFileSync(join(CLIENT_SRC, path), "utf8");
+      return !/usePageInert\(|useDialogShell\(/.test(source);
+    }).map(
+      (path) =>
+        `${path}: a window that leaves the page under it to a screen reader`,
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it("asks the editor's insertions in a panel under the button, not in a window", () => {
     // A window is too much for a line of text: going back to one is a
     // decision to take, not a component to swap in.
