@@ -3,9 +3,9 @@
  * One publication and its discussion, the page the feed, the profile and the
  * notifications lead to. `standalone` says the card is the page; the shell
  * writes the heading from the title announced through useZoneSection. Who may
- * write is the publication's answer about the viewer, and the discussion is not
- * marked read on arrival: the publication has no endpoint for it. The
- * publication is read here, since this page is reachable without the feed.
+ * write is the publication's answer about the viewer, and the discussion is
+ * marked read on arrival, as a topic's is. The publication is read here, since
+ * this page is reachable without the feed.
  */
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
@@ -120,6 +120,16 @@ const create = (text: string) =>
 
 const fetchEditSource = (id: string) =>
   blogApi.getPublicationCommentForEdit(id);
+
+// Once the first page has rendered; the link to the first unread comment is
+// resolved before this page, which then has nothing left to read the marker for.
+async function markAsReadIfNeeded() {
+  const read = publication.value;
+  if (!user.value || !read?.unreadCommentsCount) return;
+
+  await blogApi.markPublicationCommentsAsRead(read.id);
+  read.unreadCommentsCount = 0;
+}
 </script>
 
 <template>
@@ -153,6 +163,7 @@ const fetchEditSource = (id: string) =>
         :can-comment="canComment"
         :closed-hint="closedHint"
         :viewer-blacklisted="viewerBlacklisted"
+        @loaded="markAsReadIfNeeded"
       />
     </template>
   </div>

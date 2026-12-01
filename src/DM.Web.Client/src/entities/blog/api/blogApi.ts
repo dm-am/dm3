@@ -1,6 +1,7 @@
 import type {
   Comment,
   Envelope,
+  FirstUnreadComment,
   ListEnvelope,
   PagingQuery,
   User,
@@ -285,6 +286,17 @@ export default new (class {
       `publications/${publicationId}/comments`,
       comment,
     );
+  }
+
+  /** The first unread comment, or the last one when everything is read. */
+  public getFirstUnreadPublicationComment(publicationId: string) {
+    return Api.get<Envelope<FirstUnreadComment>>(
+      `publications/${publicationId}/comments/first-unread`,
+    );
+  }
+
+  public markPublicationCommentsAsRead(publicationId: string) {
+    return Api.delete(`publications/${publicationId}/comments/unread`);
   }
 
   public updatePublicationComment(id: string, comment: { text: string }) {

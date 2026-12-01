@@ -9,6 +9,7 @@ using DM.Web.API.Shared.Comments;
 using DM.Web.API.Shared.Dto;
 using Comment = DM.Web.API.Shared.Dto.Comment;
 using CommentRequest = DM.Web.API.Shared.Dto.CommentRequest;
+using FirstUnreadComment = DM.Web.API.Shared.Dto.FirstUnreadComment;
 
 namespace DM.Web.API.Features.Blog.PublicationComments;
 
@@ -62,6 +63,15 @@ public class PublicationCommentApiService
     }
 
     public Task Delete(Guid commentId) => _commentService.DeleteAsync(commentId);
+
+    public async Task<Envelope<FirstUnreadComment>> GetFirstUnread(Guid publicationId)
+    {
+        // The same authors the discussion itself hides: the position is counted
+        // over the rows the reader is shown.
+        var hiddenAuthors = await CommentReading.HiddenAuthorsAsync(_blacklistChecker, _identityProvider.Current);
+        var position = await _commentService.GetFirstUnreadAsync(publicationId, hiddenAuthors);
+        return new Envelope<FirstUnreadComment>(FirstUnreadCommentMappers.ToFirstUnreadComment(position));
+    }
 
     public Task MarkAsRead(Guid publicationId) => _commentService.MarkAsReadAsync(publicationId);
 }

@@ -34,6 +34,13 @@ public interface IPublicationCommentService
     Task DeleteAsync(Guid commentId);
 
     /// <summary>
+    /// Where the current user continues the publication's discussion: the first
+    /// comment he has not read, or the last one when everything is read
+    /// </summary>
+    Task<FirstUnreadComment> GetFirstUnreadAsync(Guid publicationId,
+        IReadOnlyCollection<Guid>? excludeUserIds = null);
+
+    /// <summary>
     /// Mark all publication comments as read
     /// </summary>
     Task MarkAsReadAsync(Guid publicationId);

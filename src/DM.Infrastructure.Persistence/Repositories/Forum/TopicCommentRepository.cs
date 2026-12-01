@@ -42,63 +42,14 @@ internal class TopicCommentRepository : ITopicCommentRepository
         CommentQueries.Single(_dbContext, commentId, CommentQueries.TopicIds(_dbContext), "DM.TopicComments.Get");
 
     /// <inheritdoc />
-    public async Task<FirstUnreadComment?> FindFirstUnread(Guid topicId, DateTimeOffset lastReadUtc,
-        IReadOnlyCollection<Guid>? excludeUserIds = null)
-    {
-        var comments = VisibleComments(topicId, excludeUserIds);
-
-        var firstUnread = await comments
-            .TagWith("DM.TopicComments.FirstUnread")
-            .Where(c => c.CreatedUtc > lastReadUtc)
-            .OrderBy(c => c.CreatedUtc)
-            .Select(c => new { c.CommentId, c.CreatedUtc })
-            .FirstOrDefaultAsync();
-
-        return firstUnread == null
-            ? null
-            : await Position(comments, firstUnread.CommentId, firstUnread.CreatedUtc);
-    }
+    public Task<FirstUnreadComment?> FindFirstUnread(Guid topicId, DateTimeOffset lastReadUtc,
+        IReadOnlyCollection<Guid>? excludeUserIds = null) =>
+        CommentQueries.FirstUnread(_dbContext, topicId, lastReadUtc, excludeUserIds, "DM.TopicComments");
 
     /// <inheritdoc />
-    public async Task<FirstUnreadComment?> GetLastComment(Guid topicId,
-        IReadOnlyCollection<Guid>? excludeUserIds = null)
-    {
-        var comments = VisibleComments(topicId, excludeUserIds);
-
-        var lastComment = await comments
-            .TagWith("DM.TopicComments.LastComment")
-            .OrderByDescending(c => c.CreatedUtc)
-            .Select(c => new { c.CommentId, c.CreatedUtc })
-            .FirstOrDefaultAsync();
-
-        return lastComment == null
-            ? null
-            : await Position(comments, lastComment.CommentId, lastComment.CreatedUtc);
-    }
-
-    /// <summary>
-    /// Comments of the topic as this reader is shown them. Counting a position
-    /// over any other set would send him to a page the comment is not on.
-    /// </summary>
-    private IQueryable<Entities.Shared.Comment> VisibleComments(
-        Guid topicId, IReadOnlyCollection<Guid>? excludeUserIds) =>
-        CommentQueries.WithoutAuthors(CommentQueries.Discussion(_dbContext, topicId), excludeUserIds);
-
-    /// <summary>
-    /// The comment's 1-based place in the order the discussion is paged by,
-    /// oldest first, which is the order the list renders without a sort.
-    /// </summary>
-    private static async Task<FirstUnreadComment> Position(
-        IQueryable<Entities.Shared.Comment> comments, Guid commentId, DateTimeOffset createdUtc)
-    {
-        return new FirstUnreadComment
-        {
-            CommentId = commentId,
-            CommentNumber = await comments
-                .TagWith("DM.TopicComments.Position")
-                .CountAsync(c => c.CreatedUtc <= createdUtc)
-        };
-    }
+    public Task<FirstUnreadComment?> GetLastComment(Guid topicId,
+        IReadOnlyCollection<Guid>? excludeUserIds = null) =>
+        CommentQueries.Last(_dbContext, topicId, excludeUserIds, "DM.TopicComments");
 
     /// <summary>
     /// The topic's half of the last-comment move.

@@ -49,6 +49,14 @@ export const blogRoutes: RouteRecordRaw[] = [
         component: () => import("@/pages/blog/PublicationPage.vue"),
       },
       {
+        // Not a child of the publication: under PublicationPage the discussion
+        // would be marked read before the server said where the reader stopped.
+        name: "blog-publication-unread",
+        path: "feed/:pubId/unread",
+        meta: { section: "Переход к непрочитанному комментарию" },
+        component: () => import("@/pages/blog/PublicationUnread.vue"),
+      },
+      {
         // No requiresAuth, as on the creation of one above.
         name: "blog-publication-edit",
         path: "feed/:pubId/edit",
@@ -81,6 +89,14 @@ export const blogRoutes: RouteRecordRaw[] = [
     name: "publication-redirect",
     path: "/publication/:pubId",
     meta: { title: "Переход к публикации" },
+    component: () => import("@/pages/redirect/PublicationRedirect.vue"),
+  },
+  // The notification of a new comment: the same hop, landing where the
+  // reader stopped in the discussion.
+  {
+    name: "publication-unread-redirect",
+    path: "/publication/:pubId/unread",
+    meta: { title: "Переход к непрочитанному комментарию" },
     component: () => import("@/pages/redirect/PublicationRedirect.vue"),
   },
 ];

@@ -18,6 +18,8 @@ const TopicCardStub = defineComponent({
     canLike: { type: Boolean, default: false },
     isLikedByMe: { type: Boolean, default: false },
     likes: { type: Array, default: () => [] },
+    titleTo: { type: [Object, null], default: null },
+    commentsTo: { type: [Object, null], default: null },
   },
   emits: ["toggleLike"],
   setup(props, { emit }) {
@@ -49,10 +51,14 @@ const aPublication = (overrides: Partial<Publication> = {}): Publication =>
     ...overrides,
   }) as Publication;
 
-function mountCard(publication: Publication, zoneBlog: Partial<Blog> | null) {
+function mountCard(
+  publication: Publication,
+  zoneBlog: Partial<Blog> | null,
+  viewer: typeof ME | null = ME,
+) {
   const pinia = createPinia();
   setActivePinia(pinia);
-  useAuthStore().updateUser(ME as never);
+  if (viewer) useAuthStore().updateUser(viewer as never);
   useBlogDetailsStore().blog = zoneBlog as never;
   return mount(PublicationCard, {
     props: { publication },
@@ -90,5 +96,38 @@ describe("PublicationCard: the like on the blog's blacklist", () => {
     const wrapper = mountCard(aPublication(), null);
 
     expect(wrapper.find("button.like").exists()).toBe(true);
+  });
+});
+
+// The counter leads where the reader stopped, as a topic's does; the title
+// leads to the publication. A guest has no marker, so his counter is the plain link.
+describe("PublicationCard: the comments counter", () => {
+  // The session is kept in storage, and a guest is one without it.
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  const counterOf = (viewer: typeof ME | null) =>
+    mountCard(aPublication(), null, viewer)
+      .findComponent({ name: "TopicCard" })
+      .props() as Record<string, unknown>;
+
+  const PUBLICATION = {
+    name: "blog-publication",
+    params: { id: "b-1", pubId: "p-1" },
+  };
+
+  it("leads a signed-in reader to the first comment he has not read", () => {
+    const props = counterOf(ME);
+
+    expect(props.commentsTo).toEqual({
+      ...PUBLICATION,
+      name: "blog-publication-unread",
+    });
+    expect(props.titleTo).toEqual(PUBLICATION);
+  });
+
+  it("leads a guest to the publication", () => {
+    expect(counterOf(null).commentsTo).toEqual(PUBLICATION);
   });
 });

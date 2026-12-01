@@ -191,6 +191,70 @@ internal static class CommentQueries
             $"{queryTag}.Likes", $"{queryTag}.Likers", ct);
 
     /// <summary>
+    /// The first comment of the discussion posted after <paramref name="lastReadUtc" />,
+    /// among the ones this reader is shown, with its place in the discussion.
+    /// </summary>
+    public static async Task<FirstUnreadComment?> FirstUnread(
+        DmDbContext dbContext,
+        Guid entityId,
+        DateTimeOffset lastReadUtc,
+        IReadOnlyCollection<Guid>? excludeUserIds,
+        string queryTag)
+    {
+        var comments = WithoutAuthors(Discussion(dbContext, entityId), excludeUserIds);
+
+        var firstUnread = await comments
+            .TagWith($"{queryTag}.FirstUnread")
+            .Where(c => c.CreatedUtc > lastReadUtc)
+            .OrderBy(c => c.CreatedUtc)
+            .Select(c => new { c.CommentId, c.CreatedUtc })
+            .FirstOrDefaultAsync();
+
+        return firstUnread == null
+            ? null
+            : await Position(comments, firstUnread.CommentId, firstUnread.CreatedUtc, queryTag);
+    }
+
+    /// <summary>
+    /// The newest comment of the discussion among the ones this reader is shown,
+    /// with its place in the discussion.
+    /// </summary>
+    public static async Task<FirstUnreadComment?> Last(
+        DmDbContext dbContext,
+        Guid entityId,
+        IReadOnlyCollection<Guid>? excludeUserIds,
+        string queryTag)
+    {
+        var comments = WithoutAuthors(Discussion(dbContext, entityId), excludeUserIds);
+
+        var lastComment = await comments
+            .TagWith($"{queryTag}.LastComment")
+            .OrderByDescending(c => c.CreatedUtc)
+            .Select(c => new { c.CommentId, c.CreatedUtc })
+            .FirstOrDefaultAsync();
+
+        return lastComment == null
+            ? null
+            : await Position(comments, lastComment.CommentId, lastComment.CreatedUtc, queryTag);
+    }
+
+    /// <summary>
+    /// The comment's 1-based place in the order the discussion is paged by,
+    /// oldest first, which is the order the list renders without a sort. Counted
+    /// over the comments the reader is shown: any other set would send him to a
+    /// page the comment is not on.
+    /// </summary>
+    private static async Task<FirstUnreadComment> Position(
+        IQueryable<DbComment> comments, Guid commentId, DateTimeOffset createdUtc, string queryTag) =>
+        new()
+        {
+            CommentId = commentId,
+            CommentNumber = await comments
+                .TagWith($"{queryTag}.Position")
+                .CountAsync(c => c.CreatedUtc <= createdUtc)
+        };
+
+    /// <summary>
     /// The newest live comment of the discussion other than the given one: the row the
     /// discussion's own last-comment pointer moves to when that one goes away. Ordered
     /// by the identifier among equal timestamps, for the reason

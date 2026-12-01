@@ -84,21 +84,3 @@ public class DeleteTopicCommentEntity
 
     public DateTimeOffset DeletedUtc { get; set; }
 }
-
-/// <summary>
-/// Where a reader continues in a topic: a comment and its place in the order
-/// the discussion is paged by, so the caller can open the page holding it and
-/// scroll to the comment itself
-/// </summary>
-public class FirstUnreadComment
-{
-    /// <summary>
-    /// Absent when the topic has no comments at all
-    /// </summary>
-    public Guid? CommentId { get; set; }
-
-    /// <summary>
-    /// Position of that comment in the topic (1-based), for paging
-    /// </summary>
-    public int CommentNumber { get; set; }
-}

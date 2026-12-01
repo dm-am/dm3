@@ -244,6 +244,45 @@ describe("PublicationPage", () => {
     expect(props.viewerBlacklisted).toBe(true);
   });
 
+  // Opening the publication reads its discussion, as opening a topic does:
+  // once the first page has rendered, the counter goes to zero.
+  describe("marks the discussion read on arrival", () => {
+    const UNREAD = { ...PUBLICATION, unreadCommentsCount: 2 } as Publication;
+
+    async function arrive(options: Parameters<typeof render>[0]) {
+      const mark = vi
+        .spyOn(blogApi, "markPublicationCommentsAsRead")
+        .mockResolvedValue({ data: null, error: null } as never);
+      const { wrapper } = await render(options);
+      await flushPromises();
+      wrapper.findComponent({ name: "DiscussionSection" }).vm.$emit("loaded");
+      await flushPromises();
+      return mark;
+    }
+
+    it("for a signed-in reader with something unread", async () => {
+      const mark = await arrive({ username: "gamer", publication: UNREAD });
+
+      // The guid the server answered with, which the counters are kept by.
+      expect(mark).toHaveBeenCalledWith("pub-guid");
+    });
+
+    it("not for a guest, who has no marker", async () => {
+      const mark = await arrive({ publication: UNREAD });
+
+      expect(mark).not.toHaveBeenCalled();
+    });
+
+    it("not when nothing is unread", async () => {
+      const mark = await arrive({
+        username: "gamer",
+        publication: { ...PUBLICATION, unreadCommentsCount: 0 } as Publication,
+      });
+
+      expect(mark).not.toHaveBeenCalled();
+    });
+  });
+
   it("says a failed load failed instead of drawing an empty page", async () => {
     vi.spyOn(blogApi, "getPublication").mockResolvedValue({
       data: null,

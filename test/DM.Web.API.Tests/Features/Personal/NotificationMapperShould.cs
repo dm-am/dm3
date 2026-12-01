@@ -26,7 +26,7 @@ public class NotificationMapperShould
 
     public static TheoryData<EventType, string, string, string> TwoPlaces => new()
     {
-        { EventType.NewPublicationComment, PublicationComment, "/publication/pervaja~mNoP", "Первая партия" },
+        { EventType.NewPublicationComment, PublicationComment, "/publication/pervaja~mNoP/unread", "Первая партия" },
         { EventType.ChangedTopic, ChangedTopic, "/forum-topic/faq~eFgH", "FAQ" }
     };
 

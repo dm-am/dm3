@@ -2,7 +2,8 @@
 // /publication/{id}, the link of a notification (NotificationDestination.cs):
 // the payload names the blog in the readable-guid form the blog endpoint
 // refuses, so the publication is read first and its blogId builds the route.
-// The error page tells a draft (403) from a deleted publication (404).
+// The error page tells a draft (403) from a deleted publication (404). Under
+// /unread the hop goes on to the first comment the reader has not read.
 import { onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { blogApi } from "@/entities/blog";
@@ -18,7 +19,10 @@ onMounted(async () => {
 
   if (publication?.blogId) {
     router.replace({
-      name: "blog-publication",
+      name:
+        route.name === "publication-unread-redirect"
+          ? "blog-publication-unread"
+          : "blog-publication",
       params: { id: publication.blogId, pubId: publication.id },
     });
   } else {

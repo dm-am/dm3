@@ -15,6 +15,16 @@ public interface IPublicationCommentRepository
 
     Task<Comment?> Get(Guid commentId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Find the first comment of the publication posted after <paramref name="lastReadUtc" />,
+    /// the moment the reader last marked the publication as read
+    /// </summary>
+    Task<FirstUnreadComment?> FindFirstUnread(Guid publicationId, DateTimeOffset lastReadUtc,
+        IReadOnlyCollection<Guid>? excludeUserIds = null);
+
+    Task<FirstUnreadComment?> GetLastComment(Guid publicationId,
+        IReadOnlyCollection<Guid>? excludeUserIds = null);
+
     Task<(Comment comment, Guid commentId)> Create(CreateComment createComment, Guid authorId, Guid publicationId, CancellationToken ct = default);
 
     Task<Comment> Update(UpdatePublicationCommentEntity entity, CancellationToken ct = default);

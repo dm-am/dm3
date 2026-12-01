@@ -91,13 +91,6 @@ type PeriodDigestRef = {
   month?: number | null;
 };
 
-/** `commentId` is null when the topic has no comments at all. */
-export type FirstUnreadComment = {
-  commentId: string | null;
-  /** 1-based, for paging. */
-  commentNumber: number;
-};
-
 export type TopicsQuery = {
   number?: number;
   size?: number;

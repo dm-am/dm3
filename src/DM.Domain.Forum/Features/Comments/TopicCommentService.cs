@@ -134,21 +134,11 @@ internal class TopicCommentService : ITopicCommentService
         // see never comes back from it, exactly as on the reading paths above.
         var topic = await _topicService.GetByBoardAndNumberAsync(boardAlias, topicNumber);
 
-        // A guest has no marker of his own; no marker at all means everything is
-        // unread, and the reader starts at the top.
         var user = _identityProvider.Current.User;
-        var lastRead = user.IsAuthenticated
-            ? await _countersRepository.GetLastReadTimeAsync(user.UserId, topic.Id, UnreadEntryType.Message)
-            : null;
-        var lastReadUtc = lastRead.HasValue
-            ? new DateTimeOffset(DateTime.SpecifyKind(lastRead.Value, DateTimeKind.Utc))
-            : DateTimeOffset.MinValue;
-
-        // Nothing unread is the ordinary state after opening the topic flushes the
-        // marker, and the reader wants the end of the discussion then.
-        return await _repository.FindFirstUnread(topic.Id, lastReadUtc, excludeUserIds)
-               ?? await _repository.GetLastComment(topic.Id, excludeUserIds)
-               ?? new FirstUnreadComment();
+        return await FirstUnreadComments.LocateAsync(_countersRepository,
+            user.IsAuthenticated ? user.UserId : null, topic.Id,
+            lastReadUtc => _repository.FindFirstUnread(topic.Id, lastReadUtc, excludeUserIds),
+            () => _repository.GetLastComment(topic.Id, excludeUserIds));
     }
 
     /// <inheritdoc />

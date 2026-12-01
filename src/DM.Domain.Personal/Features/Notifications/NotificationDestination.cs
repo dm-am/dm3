@@ -89,9 +89,13 @@ public static class NotificationDestination
         // the readable-guid form, which the publication endpoint takes and the blog
         // endpoint does not.
         EventType.NewPublication or EventType.ChangedPublication or
-        EventType.LikedPublication or EventType.LikedPublicationComment or
-        EventType.NewPublicationComment
+        EventType.LikedPublication or EventType.LikedPublicationComment
             => new Destination("PublicationId", "/publication/{id}"),
+
+        // A new comment under a publication leads where the reader stopped in its
+        // discussion, as the counter of the publication does.
+        EventType.NewPublicationComment
+            => new Destination("PublicationId", "/publication/{id}/unread"),
 
         // The blog. What is written about the blog itself leads to the blog.
         EventType.NewBlogComment or EventType.LikedBlogComment or

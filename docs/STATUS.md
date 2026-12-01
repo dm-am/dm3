@@ -2,7 +2,7 @@
 
 # Состояние сайта
 
-Маршрутов 96, с кадром 60, эндпоинтов 401.
+Маршрутов 98, с кадром 60, эндпоинтов 403.
 
 Как считается:
 
@@ -78,6 +78,7 @@
 | blog-feed | `/blogs/:id/feed` | `blog/BlogFeed.vue` | все, зона блога | member-blog-feed |
 | blog-publication-create | `/blogs/:id/feed/create` | `blog/PublicationCreate.vue` | все, зона блога | кадра нет |
 | blog-publication | `/blogs/:id/feed/:pubId` | `blog/PublicationPage.vue` | все, зона блога | кадра нет |
+| blog-publication-unread | `/blogs/:id/feed/:pubId/unread` | `blog/PublicationUnread.vue` | все, зона блога | кадра нет |
 | blog-publication-edit | `/blogs/:id/feed/:pubId/edit` | `blog/PublicationEdit.vue` | все, зона блога | кадра нет |
 | blog-comments | `/blogs/:id/comments` | `blog/BlogComments.vue` | все, зона блога | кадра нет |
 | blog-settings | `/blogs/:id/settings` | `blog/BlogSettings.vue` | все, зона блога | member-blog-settings, member-blog-settings-invitations |
@@ -169,6 +170,7 @@
 |---|---|---|---|---|
 | forum-topic-redirect | `/forum-topic/:topicId` | `redirect/TopicRedirect.vue` | все | кадра нет |
 | publication-redirect | `/publication/:pubId` | `redirect/PublicationRedirect.vue` | все | кадра нет |
+| publication-unread-redirect | `/publication/:pubId/unread` | `redirect/PublicationRedirect.vue` | все | кадра нет |
 | - | `/removed-account` | перенаправление: вычисляется (removedAccountRoute) | все | - |
 
 ### Ошибки
