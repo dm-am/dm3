@@ -155,7 +155,7 @@ describe("XSS Prevention - sanitizeUrl", () => {
     });
   });
 
-  // The server shows a link at http and https only (BbParserWrapper): an
+  // The server shows a link at http and https only (BbAddress): an
   // address it drops must not pass here and vanish after the save.
   describe("addresses the server drops", () => {
     it.each([

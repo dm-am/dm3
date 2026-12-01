@@ -1,6 +1,5 @@
 // DM3 addition to the vendored BBCodeParser: this file is new.
 
-using System.Collections.Generic;
 using BBCodeParser.Nodes;
 
 namespace BBCodeParser.Tags
@@ -14,10 +13,8 @@ namespace BBCodeParser.Tags
     /// </remarks>
     public abstract class ContentTag : Tag
     {
-        protected ContentTag(string name, IReadOnlyDictionary<string, ParameterKind> parameters)
-            : base(name, string.Empty, string.Empty)
+        protected ContentTag(string name) : base(name, string.Empty, string.Empty)
         {
-            Parameters = parameters;
         }
 
         /// <summary>

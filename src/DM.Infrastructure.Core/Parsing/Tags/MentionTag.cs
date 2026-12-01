@@ -1,5 +1,4 @@
 using System;
-using System.Collections.ObjectModel;
 using System.Web;
 using BBCodeParser.Nodes;
 using BBCodeParser.Tags;
@@ -18,7 +17,7 @@ namespace DM.Infrastructure.Core.Parsing.Tags;
 /// </remarks>
 internal sealed class MentionTag : ContentTag
 {
-    internal MentionTag() : base("mention", ReadOnlyDictionary<string, ParameterKind>.Empty)
+    internal MentionTag() : base("mention")
     {
     }
 

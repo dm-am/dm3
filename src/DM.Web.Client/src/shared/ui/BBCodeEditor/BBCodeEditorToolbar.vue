@@ -2,14 +2,18 @@
 // A button only says it was pressed; the editor runs its act on itself (EditorTarget).
 import { computed } from "vue";
 import { Tooltip } from "@/shared/ui/Tooltip";
+import type { TagName } from "@/shared/lib/bbcode/bbcodeTagSet";
 import type { InsertKind } from "./lib/insertions";
 import type { EditorTarget } from "./lib/sourceField";
 import { insertSpoiler, insertTab, wrapTag } from "./lib/tagCommands";
 
 /** A button of the toolbar: a tag of the markup, or one of the editor's own. */
 export interface ToolbarButton {
-  /** Its caption: the tag it writes, as DM2's toolbar spells it. */
-  name: string;
+  /**
+   * Its caption: the tag of the tag catalogue it writes, as DM2's toolbar
+   * spells it, or the name of one of the editor's own.
+   */
+  name: TagName | "load" | "help";
   /** The element the caption is set in, so it reads as what the tag does. */
   look?: "b" | "i" | "u" | "s";
   /** Its colour, the colour of what it writes. */

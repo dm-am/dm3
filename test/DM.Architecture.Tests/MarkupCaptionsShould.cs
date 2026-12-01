@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using BBCodeParser;
 using DM.Infrastructure.Core.Parsing;
 using Xunit;
 
@@ -14,7 +15,7 @@ public class MarkupCaptionsShould
 {
     private const string ConstantsFile = "shared/lib/bbcode/bbcodeConstants.ts";
 
-    private static readonly BbParserWrapper Page = new BbParserProvider().GetForSurface(BbSurface.Comment);
+    private static readonly IBbParser Page = new BbParserProvider().GetForSurface(BbSurface.Comment);
 
     [Fact]
     public void CaptionASpoilerWithTheClientsWords() =>

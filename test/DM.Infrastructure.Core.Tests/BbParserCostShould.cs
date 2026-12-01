@@ -100,7 +100,7 @@ public class BbParserCostShould
     [Fact]
     public void RenderTagSoupWithoutQuadraticCost()
     {
-        var wrapper = BbAttributeTagParser.Wrapper;
+        var parser = BbAttributeTagParser.Parser;
         var ctx = new RenderContext
         {
             Audience = RenderAudience.Display,
@@ -111,7 +111,7 @@ public class BbParserCostShould
             length => BbTestText.Repeat("[note][img][code][link=x][note=\"[img=1][/note][/note]", length),
             baseLength: 100);
 
-        MeasureGrowth(length => wrapper.RenderHtml(inputs[length], ctx), baseLength: 100)
+        MeasureGrowth(length => parser.RenderHtml(inputs[length], ctx), baseLength: 100)
             .Should().BeLessThan(QuadraticThreshold);
     }
 

@@ -1,5 +1,9 @@
 // The tag set of the editor's converter: the tags of each surface, their
-// parameters, and the tree a text becomes once read.
+// parameters, and the tree a text becomes once read. The tags and their
+// places are the tag catalogue's, bbcodeTagCatalog.json, which the server
+// embeds (BbTagCatalog).
+
+import catalog from "./bbcodeTagCatalog.json";
 
 /**
  * The surfaces of the server: common (comments and prose fields), post, info
@@ -10,75 +14,87 @@
 export type BBCodeContext =
   "common" | "post" | "info" | "message" | "direct" | "hint";
 
-/** The tags of the grammar. */
-export type TagName =
-  | "b"
-  | "i"
-  | "u"
-  | "strike"
-  | "code"
-  | "spoiler"
-  | "nsfw"
-  | "ul"
-  | "ol"
-  | "li"
-  | "img"
-  | "link"
-  | "private"
-  | "quote"
-  | "tab"
-  | "noparse"
-  | "mod"
-  | "mention"
-  | "tip";
+/** The tags of the grammar: the names of the tag catalogue. */
+export type TagName = keyof typeof catalog.tags;
 
-/** Tags available in every context but the hint. */
-const BASE_TAGS: readonly TagName[] = [
-  "b",
-  "i",
-  "strike",
-  "u",
-  "code",
-  "spoiler",
-  "nsfw",
-  "ul",
-  "ol",
-  "li",
-  "img",
-  "link",
-  "quote",
-  "tab",
-  "noparse",
-  "mention",
-];
+/** What a tag of the catalogue is; a tag without a kind holds other nodes. */
+interface CatalogTag {
+  kind?: "single" | "verbatim" | "content" | "hiding";
+  /** Drawn as a block of its own, ending its line. */
+  block?: boolean;
+  /** Its parameters and the kind of value of each, "text" or "size". */
+  params?: Record<string, string>;
+}
 
-/** The tags each context reads as markup; [noparse] everywhere, [tip] in the hint alone. */
-export const CONTEXT_TAGS: Record<BBCodeContext, readonly string[]> = {
-  common: [...BASE_TAGS, "mod"],
-  post: [...BASE_TAGS, "private"],
-  info: [...BASE_TAGS],
-  message: [...BASE_TAGS, "mod"],
-  direct: [...BASE_TAGS],
-  hint: ["tip", "noparse"],
-};
+const TAGS: Record<string, CatalogTag> = catalog.tags as Record<
+  string,
+  CatalogTag
+>;
+
+/** The names of the tags of the catalogue one property picks. */
+function tagsWhere(keep: (tag: CatalogTag) => boolean): Set<string> {
+  return new Set(Object.keys(TAGS).filter((name) => keep(TAGS[name])));
+}
+
+/** The surface of the server each context is. */
+export const CONTEXT_SURFACE = {
+  common: "Comment",
+  post: "GamePost",
+  info: "Profile",
+  message: "GlobalChatMessage",
+  direct: "DirectMessage",
+  hint: "Hint",
+} as const satisfies Record<BBCodeContext, keyof typeof catalog.surfaces>;
+
+/** One value for each context. */
+function perContext<T>(
+  make: (context: BBCodeContext) => T,
+): Record<BBCodeContext, T> {
+  return {
+    common: make("common"),
+    post: make("post"),
+    info: make("info"),
+    message: make("message"),
+    direct: make("direct"),
+    hint: make("hint"),
+  };
+}
+
+/** The tags each context declares; [noparse] everywhere, [tip] in the hint alone. */
+export const CONTEXT_TAGS: Record<BBCodeContext, readonly string[]> =
+  perContext((context) => catalog.surfaces[CONTEXT_SURFACE[context]]);
+
+/** Hiding markup, read on every surface so that its content is never shown as text. */
+const HIDING_TAGS = tagsWhere((tag) => tag.kind === "hiding");
+
+/** The tags each context reads: those it declares, and hiding markup, as the server does. */
+export const READ_TAGS: Record<BBCodeContext, ReadonlySet<string>> = perContext(
+  (context) => new Set([...CONTEXT_TAGS[context], ...HIDING_TAGS]),
+);
 
 /** Every tag of the content surfaces: the markup check and a caller with no context. */
-export const ALL_TAGS: ReadonlySet<string> = new Set([
-  ...BASE_TAGS,
-  "mod",
-  "private",
-]);
+export const ALL_TAGS: ReadonlySet<string> = new Set(
+  (Object.keys(CONTEXT_TAGS) as BBCodeContext[])
+    .filter((context) => context !== "hint")
+    .flatMap((context) => CONTEXT_TAGS[context]),
+);
 
 /** A tag missing here takes none. An image has no alt: text nobody sees hides insults. */
-export const TAG_PARAMS: Partial<Record<TagName, readonly string[]>> = {
-  spoiler: ["text"],
-  img: ["width", "height"],
-  link: ["text"],
-  tip: ["text", "img"],
-};
+export const TAG_PARAMS: Partial<Record<TagName, readonly string[]>> =
+  Object.fromEntries(
+    Object.entries(TAGS)
+      .filter(([, tag]) => tag.params)
+      .map(([name, tag]) => [name, Object.keys(tag.params ?? {})]),
+  );
 
 /** Parameters whose value is a size in pixels. */
-export const NUMBER_PARAMS: ReadonlySet<string> = new Set(["width", "height"]);
+export const NUMBER_PARAMS: ReadonlySet<string> = new Set(
+  Object.values(TAGS).flatMap((tag) =>
+    Object.entries(tag.params ?? {})
+      .filter(([, kind]) => kind === "size")
+      .map(([param]) => param),
+  ),
+);
 
 /**
  * The largest size in pixels an image takes. A size is a bound, and no screen
@@ -93,33 +109,24 @@ export function isPixels(value: string): boolean {
 }
 
 /** The tags drawn as a block of their own in the visual mode. */
-export const BLOCK_TAGS: ReadonlySet<string> = new Set([
-  "spoiler",
-  "nsfw",
-  "quote",
-  "mod",
-  "ul",
-  "ol",
-  "li",
-]);
+export const BLOCK_TAGS: ReadonlySet<string> = tagsWhere((tag) => !!tag.block);
+
+/**
+ * Tags whose content is one value (an address, a login, a [tip] word), read at
+ * their closing tag (bbcodeContentTags.ts).
+ */
+export const CONTENT_TAGS: ReadonlySet<string> = tagsWhere(
+  (tag) => tag.kind === "content",
+);
 
 /** Deeper is refused and shown as typed, as BbParser.TreeMaxDepth does. */
 export const MAX_DEPTH = 512;
 
 /** A tag that holds other nodes and has nothing of its own but its caption. */
-export type ContainerTag =
-  | "b"
-  | "i"
-  | "u"
-  | "strike"
-  | "code"
-  | "spoiler"
-  | "nsfw"
-  | "quote"
-  | "mod"
-  | "ul"
-  | "ol"
-  | "li";
+export type ContainerTag = Exclude<
+  TagName,
+  "tab" | "noparse" | "img" | "link" | "mention" | "tip" | "private"
+>;
 
 /**
  * A text once read; a spelling that is not markup is text. open and close keep

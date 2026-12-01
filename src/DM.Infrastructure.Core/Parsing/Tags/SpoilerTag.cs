@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Web;
 using BBCodeParser.Nodes;
 using BBCodeParser.Tags;
@@ -22,13 +21,8 @@ internal sealed class SpoilerTag : Tag
 
     private const string Text = "text";
 
-    private static readonly IReadOnlyDictionary<string, ParameterKind> Declared =
-        new Dictionary<string, ParameterKind> { [Text] = ParameterKind.Text };
-
     internal SpoilerTag() : base("spoiler", string.Empty, "</div>")
     {
-        Parameters = Declared;
-        DropsLineBreakAfter = true;
     }
 
     /// <inheritdoc />

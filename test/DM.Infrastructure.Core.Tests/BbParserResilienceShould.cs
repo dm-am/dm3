@@ -366,7 +366,7 @@ public class BbParserResilienceShould
     }
 
     private static string RenderWithAttributeTag(string input) =>
-        BbAttributeTagParser.Wrapper.RenderHtml(input, DisplayContext(BbSurface.Comment));
+        BbAttributeTagParser.Parser.RenderHtml(input, DisplayContext(BbSurface.Comment));
 
     private string RenderForOutsider(string input)
     {

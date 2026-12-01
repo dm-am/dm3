@@ -31,8 +31,8 @@ namespace BBCodeParser.Tags
         public bool SealedByOwnTag { get; }
 
         // DM3 addition against the original: the named parameters the tag reads;
-        // anything else in the opening tag makes it broken.
-        public IReadOnlyDictionary<string, ParameterKind> Parameters { get; init; } =
+        // anything else in the opening tag makes it broken. Given by Declare.
+        public IReadOnlyDictionary<string, ParameterKind> Parameters { get; private set; } =
             ReadOnlyDictionary<string, ParameterKind>.Empty;
 
         // DM3 addition against the original: a tag whose content some readers must
@@ -42,7 +42,17 @@ namespace BBCodeParser.Tags
 
         // DM3 addition against the original: a block whose element ends its line,
         // so the HTML path drops one line break typed right after it (Node.Render).
-        public bool DropsLineBreakAfter { get; init; }
+        // Given by Declare.
+        public bool DropsLineBreakAfter { get; private set; }
+
+        // DM3 addition against the original: what the tag catalogue declares of the
+        // tag, given once by whoever builds the tag set, before the set is read.
+        public Tag Declare(IReadOnlyDictionary<string, ParameterKind> parameters, bool dropsLineBreakAfter)
+        {
+            Parameters = parameters;
+            DropsLineBreakAfter = dropsLineBreakAfter;
+            return this;
+        }
 
         public Tag(string name, string openTag, string closeTag, bool withAttribute = false,
             bool sealedByOwnTag = false)
