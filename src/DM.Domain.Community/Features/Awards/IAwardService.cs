@@ -6,8 +6,9 @@ using System.Threading.Tasks;
 namespace DM.Domain.Community.Features.Awards;
 
 /// <summary>
-/// Service for the award catalog and grants. RBAC is checked at the
-/// controller level (RequireRole attribute) — the service trusts the caller.
+/// Service for the award catalog and grants. The service checks
+/// <see cref="Authorization.AwardIntention"/> itself: the active catalog and a
+/// person's awards are open to everybody, the rest is senior moderation's.
 /// </summary>
 public interface IAwardService
 {
@@ -21,7 +22,6 @@ public interface IAwardService
 
     /// <summary>All contest series. Inactive ones are hidden by default.</summary>
     Task<IReadOnlyCollection<ContestSeries>> GetSeriesAsync(bool includeInactive = false, CancellationToken ct = default);
-    Task<ContestSeries?> GetSeriesAsync(Guid id, CancellationToken ct = default);
     Task<ContestSeries> CreateSeriesAsync(CreateContestSeries create, CancellationToken ct = default);
     Task<ContestSeries> UpdateSeriesAsync(UpdateContestSeries update, CancellationToken ct = default);
     /// <summary>Deactivate a series — hides it from the grant dropdown.</summary>

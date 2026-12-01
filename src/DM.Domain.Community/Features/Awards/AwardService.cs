@@ -4,7 +4,9 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using DM.Domain.Community.Authorization;
 using DM.Domain.Community.Features.Icons;
+using DM.Domain.Core.Authorization;
 using DM.Domain.Core.Enums;
 using DM.Domain.Core.Events;
 using DM.Domain.Core.Exceptions;
@@ -17,6 +19,7 @@ namespace DM.Domain.Community.Features.Awards;
 /// <inheritdoc />
 internal class AwardService : IAwardService
 {
+    private readonly IIntentionManager _intentionManager;
     private readonly IAwardRepository _repository;
     private readonly IUserLookupService _userLookup;
     private readonly IIdentityProvider _identity;
@@ -27,6 +30,7 @@ internal class AwardService : IAwardService
     private readonly IValidator<UpdateContestSeries> _updateSeriesValidator;
 
     public AwardService(
+        IIntentionManager intentionManager,
         IAwardRepository repository,
         IUserLookupService userLookup,
         IIdentityProvider identity,
@@ -36,6 +40,7 @@ internal class AwardService : IAwardService
         IValidator<CreateContestSeries> createSeriesValidator,
         IValidator<UpdateContestSeries> updateSeriesValidator)
     {
+        _intentionManager = intentionManager;
         _repository = repository;
         _userLookup = userLookup;
         _identity = identity;
@@ -46,11 +51,21 @@ internal class AwardService : IAwardService
         _updateSeriesValidator = updateSeriesValidator;
     }
 
-    public Task<IReadOnlyCollection<AwardType>> GetTypesAsync(bool includeInactive = false, CancellationToken ct = default) =>
-        _repository.GetTypesAsync(includeInactive, ct);
+    public Task<IReadOnlyCollection<AwardType>> GetTypesAsync(bool includeInactive = false, CancellationToken ct = default)
+    {
+        // The active catalog is open to everybody: a profile shows it.
+        if (includeInactive)
+        {
+            _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+        }
+
+        return _repository.GetTypesAsync(includeInactive, ct);
+    }
 
     public async Task<AwardType> CreateTypeAsync(CreateAwardType create, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+
         await _createTypeValidator.ValidateAndThrowAsync(create, ct);
         GameIconCatalog.EnsureValid(create.IconName);
         var existing = await _repository.GetTypeByCodeAsync(create.Code, ct);
@@ -63,6 +78,8 @@ internal class AwardService : IAwardService
 
     public async Task<AwardType> UpdateTypeAsync(UpdateAwardType update, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+
         await _updateTypeValidator.ValidateAndThrowAsync(update, ct);
         if (update.IconName != null)
         {
@@ -76,19 +93,28 @@ internal class AwardService : IAwardService
 
     public async Task DeactivateTypeAsync(Guid id, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+
         _ = await _repository.GetTypeAsync(id, ct)
             ?? throw new HttpException(HttpStatusCode.NotFound, RefusalMessage.AwardTypeNotFound);
         await _repository.UpdateTypeAsync(new UpdateAwardType { Id = id, IsActive = false }, ct);
     }
 
-    public Task<IReadOnlyCollection<ContestSeries>> GetSeriesAsync(bool includeInactive = false, CancellationToken ct = default) =>
-        _repository.GetSeriesAsync(includeInactive, ct);
+    public Task<IReadOnlyCollection<ContestSeries>> GetSeriesAsync(bool includeInactive = false, CancellationToken ct = default)
+    {
+        // The active series are open to everybody: a profile shows them.
+        if (includeInactive)
+        {
+            _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+        }
 
-    public Task<ContestSeries?> GetSeriesAsync(Guid id, CancellationToken ct = default) =>
-        _repository.GetSeriesAsync(id, ct);
+        return _repository.GetSeriesAsync(includeInactive, ct);
+    }
 
     public async Task<ContestSeries> CreateSeriesAsync(CreateContestSeries create, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+
         await _createSeriesValidator.ValidateAndThrowAsync(create, ct);
 
         // (ContestType, Number) is unique in the schema: a 409 here, not a DbUpdateException.
@@ -104,6 +130,8 @@ internal class AwardService : IAwardService
 
     public async Task<ContestSeries> UpdateSeriesAsync(UpdateContestSeries update, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+
         await _updateSeriesValidator.ValidateAndThrowAsync(update, ct);
         _ = await _repository.GetSeriesAsync(update.Id, ct)
             ?? throw new HttpException(HttpStatusCode.NotFound, RefusalMessage.ContestSeriesNotFound);
@@ -112,6 +140,8 @@ internal class AwardService : IAwardService
 
     public async Task DeactivateSeriesAsync(Guid id, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+
         _ = await _repository.GetSeriesAsync(id, ct)
             ?? throw new HttpException(HttpStatusCode.NotFound, RefusalMessage.ContestSeriesNotFound);
         await _repository.UpdateSeriesAsync(new UpdateContestSeries { Id = id, IsActive = false }, ct);
@@ -125,6 +155,8 @@ internal class AwardService : IAwardService
 
     public async Task<IReadOnlyCollection<UserAward>> GetSeriesAwardsAsync(Guid seriesId, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.ManageCatalog);
+
         _ = await _repository.GetSeriesAsync(seriesId, ct)
             ?? throw new HttpException(HttpStatusCode.NotFound, RefusalMessage.ContestSeriesNotFound);
         return await _repository.GetSeriesAwardsAsync(seriesId, ct);
@@ -132,6 +164,8 @@ internal class AwardService : IAwardService
 
     public async Task<UserAward> GrantAsync(string username, Guid awardTypeId, Guid? contestSeriesId, string? workUrl, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.Grant);
+
         var user = await _userLookup.GetAsync(username);
 
         var type = await _repository.GetTypeAsync(awardTypeId, ct)
@@ -168,6 +202,8 @@ internal class AwardService : IAwardService
 
     public async Task RevokeAsync(Guid awardId, CancellationToken ct = default)
     {
+        _intentionManager.ThrowIfForbidden(AwardIntention.Grant);
+
         _ = await _repository.GetAsync(awardId, ct)
             ?? throw new HttpException(HttpStatusCode.NotFound, RefusalMessage.AwardNotFound);
 
