@@ -12,11 +12,24 @@ test("client files are the changed sources under src, paths from the client root
   assert.deepEqual(
     clientFiles([
       "src/DM.Web.Client/src/features/forum/model/topic.ts",
-      "src/DM.Web.Client/src/widgets/Header/Header.vue",
+      "src/DM.Web.Client/src/shared/lib/legacy.js",
       "docs/guides/TESTING.md",
       "src/DM.Domain.Forum/Topic.cs",
     ]),
-    ["src/features/forum/model/topic.ts", "src/widgets/Header/Header.vue"],
+    ["src/features/forum/model/topic.ts", "src/shared/lib/legacy.js"],
+  );
+});
+
+// Stryker instruments the arguments of defineProps and the other compiler
+// macros, which the Vue compiler hoists out of setup(): the mutated component
+// does not compile and the initial test run fails.
+test("a week whose only client change is a component selects no client file", () => {
+  assert.deepEqual(
+    clientFiles([
+      "src/DM.Web.Client/src/widgets/Header/Header.vue",
+      "src/DM.Web.Client/src/shared/ui/ErrorPage/ErrorPage.vue",
+    ]),
+    [],
   );
 });
 

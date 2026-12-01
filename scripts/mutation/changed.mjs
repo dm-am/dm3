@@ -20,7 +20,11 @@ const CLIENT = "src/DM.Web.Client/";
 
 // The same files the coverage of vite.config.ts leaves out, the harness beside
 // a spec and the entry, plus the gates: they are tests of the tree themselves.
-const CLIENT_SOURCE = /^src\/.+\.(?:ts|vue)$/;
+// Components (.vue) are left out as well: Stryker instruments the arguments of
+// defineProps, defineEmits, withDefaults and defineModel, which the Vue
+// compiler hoists out of setup(), so a mutated component does not compile and
+// the initial test run fails.
+const CLIENT_SOURCE = /^src\/.+\.(?:ts|js)$/;
 const NOT_MUTATED =
   /(?:\.spec\.ts|\.doubles\.ts|\.fixtures\.ts|\.d\.ts)$|^src\/gates\/|^src\/app\/main\.ts$/;
 
