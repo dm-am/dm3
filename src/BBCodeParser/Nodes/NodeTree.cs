@@ -28,6 +28,21 @@ namespace BBCodeParser.Nodes
             ParentNode = null;
         }
 
+        // DM3 addition against the original: what a check of the text asks the
+        // tree beside its nodes.
+
+        /// <summary>
+        /// The text the nodes were read from: the input with the characters the
+        /// parser removes before reading removed. Every index of the tree is an
+        /// index into it.
+        /// </summary>
+        public string Source { get; internal set; } = string.Empty;
+
+        /// <summary>The closing tokens that ended no node, in no particular order.</summary>
+        public IReadOnlyList<UnmatchedClosing> UnmatchedClosings => unmatchedClosings;
+
+        internal readonly List<UnmatchedClosing> unmatchedClosings = new List<UnmatchedClosing>();
+
         // DM3 change against the original: each entry point starts the one iterative walk of Node.Render.
         public string ToHtml(Func<Node, bool> filter = null, Func<Node, string, string> filterAttributeValue = null)
         {

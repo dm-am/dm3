@@ -5,7 +5,7 @@ namespace DM.Domain.Game.Features.PostReviews;
 
 internal class UpdatePostReviewValidator : AbstractValidator<UpdatePostReview>
 {
-    public UpdatePostReviewValidator()
+    public UpdatePostReviewValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(r => r.ReviewId)
             .NotEmpty()
@@ -24,8 +24,8 @@ internal class UpdatePostReviewValidator : AbstractValidator<UpdatePostReview>
 
         // The Comment surface does not declare [private].
         RuleFor(r => r.Text)
-            .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
+            .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
             .When(r => r.Text != null)
-            .WithMessage(r => PrivateBlockMarkup.DescribeSurfaceRefusal(r.Text));
+            .WithMessage(r => hidingMarkup.SurfaceRefusal(r.Text)!);
     }
 }

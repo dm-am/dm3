@@ -7,7 +7,7 @@ namespace DM.Domain.Blog.Features.Blogs;
 /// <inheritdoc />
 internal class UpdateBlogValidator : AbstractValidator<UpdateBlog>
 {
-    public UpdateBlogValidator()
+    public UpdateBlogValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(x => x.BlogId)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -27,7 +27,7 @@ internal class UpdateBlogValidator : AbstractValidator<UpdateBlog>
         // other way the tag gets into a stored blog description.
         When(x => x.Description != null, () =>
             RuleFor(x => x.Description)
-                .Must(description => !PrivateBlockMarkup.ContainsPrivateMarkup(description))
-                .WithMessage(x => PrivateBlockMarkup.DescribeSurfaceRefusal(x.Description)));
+                .Must(description => hidingMarkup.SurfaceRefusal(description) is null)
+                .WithMessage(x => hidingMarkup.SurfaceRefusal(x.Description)!));
     }
 }

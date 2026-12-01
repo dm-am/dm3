@@ -6,11 +6,11 @@ namespace DM.Infrastructure.Persistence.Shared.Comments;
 
 internal class UpdateCommentValidator : AbstractValidator<UpdateComment>
 {
-    public UpdateCommentValidator(IBbCodeNestingLimit nestingLimit)
+    public UpdateCommentValidator(IBbCodeNestingLimit nestingLimit, IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(c => c.CommentId)
             .NotEmpty();
         // Null reaches NotEmpty, the first rule of the chain.
-        RuleFor(c => c.Text!).CommentText(nestingLimit);
+        RuleFor(c => c.Text!).CommentText(nestingLimit, hidingMarkup);
     }
 }

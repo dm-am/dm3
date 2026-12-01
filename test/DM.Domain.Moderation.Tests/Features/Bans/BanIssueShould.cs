@@ -9,6 +9,7 @@ using DM.Domain.Core.Exceptions;
 using DM.Domain.Moderation.Features.Bans;
 using DM.Domain.Moderation.Tests.Dsl;
 using AwesomeAssertions;
+using DM.Testing.Markup;
 using FluentValidation;
 using NSubstitute;
 using Xunit;
@@ -168,7 +169,7 @@ public class BanIssueShould : BanServiceTestBase
     public async Task ValidateTheBanBeforeIssuingIt()
     {
         var validated = new BanService(banRepository, userLookupService, identityProvider,
-            guidFactory, dateTimeProvider, new CreateBanValidator(dateTimeProvider), eventProducer);
+            guidFactory, dateTimeProvider, new CreateBanValidator(dateTimeProvider, MarkupChecks.HidingMarkup), eventProducer);
         userLookupService.GetAsync("Target").Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
         banRepository.GetActiveBan(targetUserId, Arg.Any<CancellationToken>()).Returns((Ban?)null);
         banRepository.Create(Arg.Any<CreateBanEntity>(), Arg.Any<CancellationToken>()).Returns(new Ban());

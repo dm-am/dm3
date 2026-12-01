@@ -10,6 +10,11 @@ namespace DM.Domain.Game.Features.Characters;
 /// <inheritdoc />
 internal class AttributeValueValidator : IAttributeValueValidator
 {
+    private readonly IHidingMarkupCheck _hidingMarkup;
+
+    /// <inheritdoc cref="AttributeValueValidator"/>
+    public AttributeValueValidator(IHidingMarkupCheck hidingMarkup) => _hidingMarkup = hidingMarkup;
+
     /// <inheritdoc />
     public (bool valid, string? error) Validate(string value, AttributeSpecification specification)
     {
@@ -27,9 +32,9 @@ internal class AttributeValueValidator : IAttributeValueValidator
         // The Profile surface declares no [private], so the tag would hide nothing on the sheet.
         // Checked against the value as submitted, so the refusal points where the author looks.
         if (specification.Type == AttributeSpecificationType.BbCode &&
-            PrivateBlockMarkup.ContainsPrivateMarkup(value))
+            _hidingMarkup.SurfaceRefusal(value) is { } refusal)
         {
-            return (false, PrivateBlockMarkup.DescribeSurfaceRefusal(value));
+            return (false, refusal);
         }
 
         switch (specification.Type)

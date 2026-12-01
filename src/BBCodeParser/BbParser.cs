@@ -134,7 +134,10 @@ namespace BBCodeParser
         {
             input = string.IsNullOrEmpty(input) ? input : Normalise(input);
 
-            var nodeTree = new NodeTree(securitySubstitutions, aliasSubstitutions, textSubstitutions);
+            var nodeTree = new NodeTree(securitySubstitutions, aliasSubstitutions, textSubstitutions)
+            {
+                Source = input ?? string.Empty
+            };
             if (string.IsNullOrWhiteSpace(input))
             {
                 nodeTree.AddChild(new TextNode(string.Empty));
@@ -164,10 +167,10 @@ namespace BBCodeParser
                         // as written is read as one piece; an unclosed one stays
                         // open like any other tag.
                         if (token.Tag is CodeTag && !token.Broken &&
-                            reader.TryReadVerbatim(token.Tag, out var content, out var closer))
+                            reader.TryReadVerbatim(token.Tag, out var content, out var closer, out var closerAt))
                         {
                             AddText(tagNode, content);
-                            tagNode.Close(closer);
+                            tagNode.Close(closer, closerAt);
                             treeDepth--;
                             break;
                         }
@@ -183,10 +186,11 @@ namespace BBCodeParser
                         if (target == null)
                         {
                             AddText(current, token);
+                            nodeTree.unmatchedClosings.Add(new UnmatchedClosing(token.Tag, token.Index, misspelled: false));
                             break;
                         }
 
-                        target.Close(token.Text);
+                        target.Close(token.Text, token.Index);
                         while (current != target)
                         {
                             current = current.ParentNode;
@@ -199,6 +203,7 @@ namespace BBCodeParser
                 }
             }
 
+            nodeTree.unmatchedClosings.AddRange(reader.RejectedClosings);
             return nodeTree;
         }
 
@@ -213,7 +218,10 @@ namespace BBCodeParser
         private static TagNode Open(Node parent, TagResult token, ref int treeDepth)
         {
             var tagNode = new TagNode(token.Tag, parent, token.AttributeValue, token.Parameters, token.Broken,
-                token.Text);
+                token.Text)
+            {
+                OpeningIndex = token.Index
+            };
             parent.AddChild(tagNode);
             if (token.Tag.RequiresClosing)
             {

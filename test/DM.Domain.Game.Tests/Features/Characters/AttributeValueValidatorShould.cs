@@ -4,13 +4,14 @@ using DM.Domain.Core.Exceptions;
 using DM.Domain.Game.Features.Characters;
 using DM.Domain.Game.Features.AttributeSchemas;
 using AwesomeAssertions;
+using DM.Testing.Markup;
 using Xunit;
 
 namespace DM.Domain.Game.Tests.Features.Characters;
 
 public class AttributeValueValidatorShould
 {
-    private readonly AttributeValueValidator validator = new();
+    private readonly AttributeValueValidator validator = new(MarkupChecks.HidingMarkup);
 
     private static AttributeSpecification Specification(
         AttributeSpecificationType type,
