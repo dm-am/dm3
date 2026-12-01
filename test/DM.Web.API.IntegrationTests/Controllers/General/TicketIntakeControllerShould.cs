@@ -25,7 +25,8 @@ public class TicketIntakeControllerShould : IntegrationTestBase
             subtype,
             subject = "Прошу удалить аккаунт",
             text = "Прошу обработать мой аккаунт",
-            contact = "tester@example.com"
+            contact = "tester@example.com",
+            fillTimeMs = 15000
         };
 
         var response = await Client.PostAsJsonAsync("/v1/tickets", requestData);
@@ -43,6 +44,7 @@ public class TicketIntakeControllerShould : IntegrationTestBase
             subtype,
             text = "Прошу разобраться",
             contact = "tester@example.com",
+            fillTimeMs = 15000,
             targetUsername = TestConstants.SecondUserLogin,
             violationUrl = "https://dm.am/forum/flood/1"
         });
@@ -82,7 +84,8 @@ public class TicketIntakeControllerShould : IntegrationTestBase
         {
             subtype = "UserComplaint",
             subject = "",
-            text = ""
+            text = "",
+            fillTimeMs = 15000
         };
 
         var response = await Client.PostAsJsonAsync("/v1/tickets", requestData);
@@ -100,18 +103,9 @@ public class TicketIntakeControllerShould : IntegrationTestBase
         var marker = Guid.NewGuid().ToString("N");
         var text = $"[b]{marker}[/b] не открывается";
 
-        var created = await Client.PostAsJsonAsync("/v1/tickets", new
-        {
-            subtype = "Bug",
-            text,
-            contact = "tester@example.com"
-        });
+        var (ticketId, token) = await FileAsAGuest(text);
 
-        created.StatusCode.Should().Be(HttpStatusCode.Created);
-        var answer = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement;
-        answer.GetProperty("ticketId").GetGuid().Should().NotBeEmpty(
-            "the form goes on to the page of the ticket it has just filed");
-        var token = answer.GetProperty("trackingToken").GetString();
+        ticketId.Should().NotBeEmpty("the form goes on to the page of the ticket it has just filed");
         token.Should().NotBeNullOrEmpty();
 
         var request = new HttpRequestMessage(HttpMethod.Get, "/v1/tickets/track");
@@ -273,7 +267,8 @@ public class TicketIntakeControllerShould : IntegrationTestBase
         {
             subtype = "Bug",
             text = "до [private=\"Чак\"]секрет[/private] после",
-            contact = "tester@example.com"
+            contact = "tester@example.com",
+            fillTimeMs = 15000
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -313,7 +308,8 @@ public class TicketIntakeControllerShould : IntegrationTestBase
         {
             subtype = "Bug",
             text,
-            contact = "tester@example.com"
+            contact = "tester@example.com",
+            fillTimeMs = 15000
         });
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         var answer = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement;

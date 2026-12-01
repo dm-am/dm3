@@ -30,6 +30,8 @@ type CreateTicketIntake = {
   targetUsername?: string;
   /** A honeypot: must stay empty. */
   website?: string;
+  /** How long the form stood on screen; a guest's under three seconds is refused. */
+  fillTimeMs?: number;
 };
 
 /** The tracking token is a guest's only way back to the answer. */

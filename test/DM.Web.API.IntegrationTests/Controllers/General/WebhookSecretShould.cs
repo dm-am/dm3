@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using Microsoft.Extensions.Configuration;
 using AwesomeAssertions;
 using Xunit;
 
@@ -45,16 +44,10 @@ public class WebhookSecretShould : IntegrationTestBase
 
     // A host with the secret configured, which the shared one has not; it reaches the comparison
     // and the 403 arm.
-    private HttpClient ConfiguredClient() => DatabaseFixture.Factory
-        .WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
-            config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["BotConfiguration:TelegramWebhookSecret"] = TelegramSecret
-            })))
-        .CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
-        {
-            HandleCookies = false
-        });
+    private HttpClient ConfiguredClient() => ClientWithSettings(new Dictionary<string, string?>
+    {
+        ["BotConfiguration:TelegramWebhookSecret"] = TelegramSecret
+    });
 
     private static HttpRequestMessage Update(string? secret)
     {

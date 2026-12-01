@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using DM.Domain.Core.Dto;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace DM.Web.API.IntegrationTests;
@@ -24,6 +25,16 @@ public abstract class IntegrationTestBase : IDisposable
             HandleCookies = false
         });
     }
+
+    // A host of its own with these settings over the shared ones, for what the shared host has
+    // switched off or left unconfigured. A fresh host starts with fresh in-memory state.
+    protected HttpClient ClientWithSettings(IDictionary<string, string?> settings) => DatabaseFixture.Factory
+        .WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(settings)))
+        .CreateClient(new WebApplicationFactoryClientOptions
+        {
+            HandleCookies = false
+        });
 
     // An answer minus its per-request correlation token, fields in order and identifiers as a
     // placeholder, so that two refusals compare equal exactly when a caller could not tell them

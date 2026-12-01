@@ -5,13 +5,14 @@ using DM.Domain.Core.Exceptions;
 using DM.Web.API.Shared.BotTrap;
 using DM.Web.API.Features.Moderation.Tickets;
 using DM.Web.API.Shared.BbRendering;
+using DM.Web.API.Shared.RateLimiting;
 
 namespace DM.Web.API.Features.General.Tickets;
 
 /// <summary>
 /// Request to create a ticket ("обращение") via the public intake forms
 /// </summary>
-public class CreateTicketIntakeRequest : IHoneypotForm
+public class CreateTicketIntakeRequest : ITimedForm, IGuestContactForm
 {
     /// <summary>
     /// Ticket category
@@ -53,6 +54,13 @@ public class CreateTicketIntakeRequest : IHoneypotForm
     /// Honeypot field for bot protection - must be left empty
     /// </summary>
     public string? Website { get; set; }
+
+    /// <summary>
+    /// Milliseconds the form stood on screen before it was sent. A guest's form
+    /// sent in less than three seconds, or without the time, is refused
+    /// </summary>
+    /// <example>42000</example>
+    public int? FillTimeMs { get; set; }
 
     /// <inheritdoc />
     (string Field, string Sentence) IHoneypotForm.Refusal => ("subject", RefusalMessage.TicketNotFiled);

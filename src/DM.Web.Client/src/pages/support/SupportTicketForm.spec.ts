@@ -22,7 +22,9 @@ import {
   labelsOn,
   linksOn,
   openOn,
+  passTime,
   reasonsOn,
+  send,
   signIn,
   stubResizeObserver,
   write,
@@ -120,6 +122,37 @@ describe("support and complaint", () => {
     expect(createTicket.mock.calls[0][0]).not.toHaveProperty("subject");
   });
 
+  it("sends how long the form stood on screen, which a guest is held to", async () => {
+    const wrapper = await openOn(SupportPage, "Bug");
+
+    await fillAndSend(wrapper);
+
+    expect(createTicket.mock.calls[0][0].fillTimeMs).toEqual(
+      expect.any(Number),
+    );
+  });
+
+  // The server refuses a guest form faster than three seconds; a person is not refused.
+  it("waits out the rest of three seconds before sending a quick guest's form", async () => {
+    const wrapper = await openOn(SupportPage, "Bug");
+    await wrapper.find("#contact").setValue("reader@example.com");
+    await write(wrapper, "Что случилось");
+    passTime(2500);
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createTicket).not.toHaveBeenCalled();
+    expect(wrapper.text()).not.toContain("Подождите");
+
+    await vi.waitFor(() => expect(createTicket).toHaveBeenCalledTimes(1), {
+      timeout: 2000,
+    });
+    expect(createTicket.mock.calls[0][0].fillTimeMs).toBeGreaterThanOrEqual(
+      3000,
+    );
+  });
+
   it("takes the text in the site's markup editor and sends it as written", async () => {
     const wrapper = await openOn(SupportPage, "Bug");
     const editor = wrapper.findComponent(BBCodeEditor);
@@ -191,8 +224,7 @@ describe("support and complaint", () => {
     );
 
     await wrapper.find("#contact").setValue("reader@example.com");
-    await wrapper.find("form").trigger("submit");
-    await flushPromises();
+    await send(wrapper);
 
     expect(createTicket).toHaveBeenCalledWith(
       expect.objectContaining({ contact: "reader@example.com" }),

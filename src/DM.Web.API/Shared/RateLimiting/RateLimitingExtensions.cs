@@ -141,6 +141,8 @@ internal static class RateLimitingExtensions
             };
         });
 
+        services.AddSingleton<GuestFormLimiter>();
+
         return services;
     }
 

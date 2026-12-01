@@ -1213,6 +1213,7 @@
   ],
   "DM.Web.API.Features.General.Tickets.CreateTicketIntakeRequest": [
     "contact",
+    "fillTimeMs",
     "subject",
     "subtype",
     "targetUsername",
