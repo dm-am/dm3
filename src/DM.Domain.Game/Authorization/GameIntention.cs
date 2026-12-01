@@ -49,5 +49,11 @@ public enum GameIntention
     /// Ask for a premoderation verdict on your own game: the master's move alone,
     /// because who may fill in the form is not who may declare it ready.
     /// </summary>
-    SubmitForApproval = 22
+    SubmitForApproval = 22,
+
+    /// <summary>
+    /// Create a non-player character: the leads' preparation, which recruitment does not gate,
+    /// unlike <see cref="CreateCharacter" />, the application.
+    /// </summary>
+    CreateNpc = 23
 }

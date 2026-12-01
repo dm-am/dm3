@@ -68,17 +68,16 @@ internal class CharacterService : ICharacterService
         var game = await _gameService.GetAsync(createCharacter.GameId);
         var currentUserId = _identityProvider.Current.User.UserId;
 
+        var gameRoles = game.GetRoles(currentUserId);
+        var isNpc = createCharacter.IsNpc && gameRoles.HasEditAccess();
+
         // The intention carries the same rule; asked first, this one names the reason.
         game.ThrowIfBlacklisted(currentUserId);
-        _intentionManager.ThrowIfForbidden(GameIntention.CreateCharacter, game);
-
-        var gameRoles = game.GetRoles(currentUserId);
+        _intentionManager.ThrowIfForbidden(isNpc ? GameIntention.CreateNpc : GameIntention.CreateCharacter, game);
 
         var initialStatus = gameRoles.HasEditAccess()
             ? CharacterStatus.Active
             : CharacterStatus.UnderReview;
-
-        var isNpc = createCharacter.IsNpc && gameRoles.HasEditAccess();
 
         var entity = new CreateCharacterEntity
         {
@@ -233,8 +232,8 @@ internal class CharacterService : ICharacterService
         switch (transition)
         {
             case CharacterStatusTransition.Accept:
-                RequireStatus(character, transition,
-                    CharacterStatus.UnderReview, CharacterStatus.Declined);
+                // A declined application is seen by nobody, so nothing brings it back into the game.
+                RequireStatus(character, transition, CharacterStatus.UnderReview);
                 _intentionManager.ThrowIfForbidden(CharacterIntention.Accept, character);
                 entity.Status = CharacterStatus.Active;
                 return EventType.StatusCharacterAccepted;

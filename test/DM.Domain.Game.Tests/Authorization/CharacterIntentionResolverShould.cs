@@ -149,10 +149,10 @@ public class CharacterIntentionResolverShould
 
     [Theory]
     [InlineData(CharacterStatus.UnderReview, true)]
-    [InlineData(CharacterStatus.Declined, true)]
+    [InlineData(CharacterStatus.Declined, false)]
     [InlineData(CharacterStatus.Active, false)]
     [InlineData(CharacterStatus.Retired, false)]
-    public void AllowAcceptOnlyFromReviewOrDeclined(CharacterStatus status, bool expected)
+    public void AllowAcceptOnlyFromReview(CharacterStatus status, bool expected)
     {
         var master = Create.User(MasterId).WithRole(UserRole.RegularUser).Please();
 

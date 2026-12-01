@@ -28,8 +28,7 @@ internal class CharacterIntentionResolver :
             CharacterIntention.Delete when characterOwned => gameActive,
             // An NPC has no owner, so the leads delete it.
             CharacterIntention.Delete when gameOwned => target.IsNpc,
-            CharacterIntention.Accept when gameOwned => target.Status == CharacterStatus.UnderReview ||
-                                                        target.Status == CharacterStatus.Declined,
+            CharacterIntention.Accept when gameOwned => target.Status == CharacterStatus.UnderReview,
             CharacterIntention.Decline when gameOwned => target.Status == CharacterStatus.UnderReview,
             CharacterIntention.Kill when gameOwned => target.Status == CharacterStatus.Active,
             // Each way back undoes one move of the lead; leaving is final.
