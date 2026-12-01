@@ -7,7 +7,7 @@ namespace DM.Domain.Blog.Features.Publications;
 /// <inheritdoc />
 internal class CreatePublicationValidator : AbstractValidator<CreatePublication>
 {
-    public CreatePublicationValidator()
+    public CreatePublicationValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(x => x.BlogId)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -21,8 +21,8 @@ internal class CreatePublicationValidator : AbstractValidator<CreatePublication>
 
         // The Comment surface does not declare [private]: the tag would hide nothing there.
         RuleFor(x => x.Content)
-            .Must(content => !PrivateBlockMarkup.ContainsPrivateMarkup(content))
-            .WithMessage(x => PrivateBlockMarkup.DescribeSurfaceRefusal(x.Content));
+            .Must(content => hidingMarkup.SurfaceRefusal(content) is null)
+            .WithMessage(x => hidingMarkup.SurfaceRefusal(x.Content)!);
 
         RuleFor(x => x.Preview)
             .MaximumLength(PublicationFieldLimits.PreviewMaxLength).WithMessage(ValidationError.Long);

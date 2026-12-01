@@ -1,5 +1,6 @@
 using System;
 using DM.Domain.Game.Features.GameReviews;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -12,8 +13,8 @@ namespace DM.Domain.Game.Tests.Features.GameReviews;
 /// </remarks>
 public class GameReviewTextMinLengthShould
 {
-    private readonly CreateGameReviewValidator creation = new();
-    private readonly UpdateGameReviewValidator edit = new();
+    private readonly CreateGameReviewValidator creation = new(MarkupChecks.HidingMarkup);
+    private readonly UpdateGameReviewValidator edit = new(MarkupChecks.HidingMarkup);
 
     [Theory]
     [InlineData("Я")]

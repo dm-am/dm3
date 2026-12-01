@@ -162,6 +162,23 @@ public partial class AgentToolingShould
     }
 
     /// <summary>
+    /// The map hears from CI whether the change is a pull request, since a job
+    /// with a pull_request rule decides differently there.
+    /// </summary>
+    /// <remarks>Without the flag such a job runs on a pull request by its push rule, and the rule is dead.</remarks>
+    [Fact]
+    public void TellTheMapAPullRequestFromAPush()
+    {
+        var select = JobBodies("dotnet.yml")["changes"]
+            .Split('\n')
+            .Select(line => line.Trim())
+            .FirstOrDefault(line => line.Contains("SOURCE=(--diff \"origin/$BASE_REF...HEAD\"", StringComparison.Ordinal));
+
+        select.Should().NotBeNull("the changes job compares a pull request with the merge base of its target");
+        select.Should().Contain("--pull-request", "the map applies its pull_request rules only when told");
+    }
+
+    /// <summary>
     /// The job a change to the documents calls runs both suites that read them.
     /// </summary>
     /// <remarks>DM.Architecture.Tests and the client unit specs both read docs/.</remarks>
@@ -228,6 +245,8 @@ public partial class AgentToolingShould
         "block-in-subagents.test.js",
         "lint-agent-files.test.js",
         "lint-size-hint.test.js",
+        "ci-paths.test.mjs",
+        "weakened-checks.test.mjs",
         "ci-paths.mjs",
         "npm ci --dry-run",
         "compare-code.test.mjs",
@@ -359,6 +378,7 @@ public partial class AgentToolingShould
     [InlineData("scripts/hooks/pre-push", "build codeql compose-topology dependency-scan deployment-smoke e2e frontend zap-scan")]
     [InlineData("src/DM.Web.API/Program.cs|src/DM.Web.Client/src/App.vue",
         "build codeql compose-topology dependency-scan deployment-smoke e2e frontend zap-scan")]
+    [InlineData("src/DM.Web.Client/Dockerfile", "deployment-smoke docs")]
     [InlineData("a-file-no-group-names.txt", "build codeql compose-topology dependency-scan deployment-smoke e2e frontend zap-scan")]
     [InlineData("", "")]
     public void RunWhatTheMapSaysAChangeNeeds(string paths, string expected)

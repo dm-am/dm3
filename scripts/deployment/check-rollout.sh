@@ -232,6 +232,21 @@ smoke() {
 
 poll() { "$ENTRY" poll > "$PROOF/poll.log" 2>&1 || true; }
 
+# primaries_healthy <run>: recovery (maintain, and the way back of a failed rollout) returns once
+# the edge is switched, while a primary it recreated may still be starting, and a tick starts no
+# rollout until both primaries report healthy ("the stand is not healthy", it waits for the next
+# tick). The timer is off in this proof and its next tick would come minutes later; a poll or a
+# tick right after recovery needs the stand that tick would see. One deadline for both.
+primaries_healthy() {
+  local deadline=$((SECONDS + 90)) container
+  for container in dm-api dm-front; do
+    until [ "$(health_of "$container")" = healthy ]; do
+      [ "$SECONDS" -lt "$deadline" ] || fail "$1: $container is not healthy 90 s after recovery"
+      sleep 1
+    done
+  done
+}
+
 # A signed tag on the given commit with a message from the arguments, each replacing one line,
 # dropping it when empty or adding one when it names no field; pushed under <ref name>.
 push_tag() {
@@ -402,6 +417,7 @@ layout() {
   poll
   grep -q "recovering the release current names" "$PROOF/poll.log" || fail "run 6: no recovery ran: $(cat "$PROOF/poll.log")"
   test "$(live)" = "$a_id" || fail "run 6: current names $(live), not A"
+  primaries_healthy "run 6"
   stand_is_current
   smoke
 
@@ -483,6 +499,7 @@ layout() {
   local prometheus
   prometheus="$(container_id dm-prometheus)"
   "$ENTRY" maintain v1.7.0 || fail "run 10: maintain did not apply the release that changes a monitoring file"
+  primaries_healthy "run 10"
   [[ $(live) == v1.7.0-* ]] || fail "run 10: maintain left current on $(live)"
   # current moving is not the file applied: the container must be new and read the new file.
   test "$(container_id dm-prometheus)" != "$prometheus" || fail "run 10: maintain did not recreate dm-prometheus"
@@ -501,6 +518,7 @@ layout() {
   make_images "$COMMIT"
   release v1.9.0 "$COMMIT"
   "$ENTRY" maintain v1.9.0 || fail "run 10: maintain of a changed script failed"
+  primaries_healthy "run 10"
   make_commit L $(settings L) "$alerts" "$script"
   make_images "$COMMIT"
   release v1.10.0 "$COMMIT"

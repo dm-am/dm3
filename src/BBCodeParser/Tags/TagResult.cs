@@ -15,6 +15,9 @@ namespace BBCodeParser.Tags
         /// <summary>The tag an opening or closing token names.</summary>
         public Tag Tag { get; set; }
 
+        /// <summary>Where the token starts in the text the reader reads.</summary>
+        public int Index { get; set; }
+
         /// <summary>The token as it stands in the source.</summary>
         public string Text { get; set; }
 

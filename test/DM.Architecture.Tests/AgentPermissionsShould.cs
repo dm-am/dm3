@@ -387,4 +387,46 @@ public class AgentPermissionsShould
             "of them refuses nothing the hook refuses and must not count as naming a " +
             "refusal");
     }
+
+    private static readonly Regex BrowserTool = new(@"^mcp__(Claude_Browser|claude-in-chrome)(__|$)", RegexOptions.Compiled);
+
+    /// <summary>
+    /// A project agent names the tools it gets, and no browser among them.
+    /// </summary>
+    /// <remarks>
+    /// An agent without a tools line inherits every tool of the session, the schemas of the browser
+    /// pane and of the owner's Chrome included, which block-in-subagents.js refuses it anyway: the
+    /// schemas only lengthen its starting context. The agents the orchestration starts run as
+    /// branch-worker, so its file is one the rule must find.
+    /// </remarks>
+    [Fact]
+    public void GiveProjectAgentsNoBrowserTool()
+    {
+        var agents = Directory.EnumerateFiles(Path.Combine(RepositoryLayout.Root, ".claude", "agents"), "*.md").ToList();
+        agents.Select(Path.GetFileName).Should().Contain(
+            "branch-worker.md",
+            "the orchestration starts its agents as branch-worker, and without the file they inherit every tool of the session");
+
+        var problems = new List<string>();
+        foreach (var agent in agents)
+        {
+            var name = Path.GetFileName(agent);
+            var tools = File.ReadLines(agent)
+                .Skip(1)
+                .TakeWhile(line => line != "---")
+                .FirstOrDefault(line => line.StartsWith("tools:", StringComparison.Ordinal));
+            if (tools is null)
+            {
+                problems.Add($"{name}: no tools line, so it inherits the browser");
+                continue;
+            }
+
+            problems.AddRange(tools["tools:".Length..]
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(tool => tool == "*" || BrowserTool.IsMatch(tool))
+                .Select(tool => $"{name}: {tool}"));
+        }
+
+        problems.Should().BeEmpty("the browser belongs to the main session, an agent measures a page with headless Playwright");
+    }
 }

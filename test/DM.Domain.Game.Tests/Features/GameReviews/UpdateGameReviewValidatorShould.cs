@@ -1,5 +1,6 @@
 using System;
 using DM.Domain.Game.Features.GameReviews;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -7,7 +8,7 @@ namespace DM.Domain.Game.Tests.Features.GameReviews;
 
 public class UpdateGameReviewValidatorShould
 {
-    private readonly UpdateGameReviewValidator validator = new();
+    private readonly UpdateGameReviewValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public void PassForValidInput()

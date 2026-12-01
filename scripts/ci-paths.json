@@ -6,6 +6,11 @@
       "why": "the stack, the gates and the pipeline themselves: whatever runs the checks has changed, so every check runs. The nginx.conf of the SPA and its asset hook are here because scripts/deployment/check-nginx-configuration.sh, a step of compose-topology, parses the one and runs the other"
     },
     {
+      "name": "release",
+      "paths": ["src/DM.Web.Client/Dockerfile", "src/DM.Web.Client/.dockerignore"],
+      "why": "the image recipe of the SPA, which deployment-smoke builds and serves through the edge and DM.Architecture.Tests read; ahead of client, which would otherwise claim it. docker/ holds the other recipes, under infrastructure"
+    },
+    {
       "name": "client-read-by-server",
       "paths": [
         "src/DM.Web.Client/src/assets/styles/**",
@@ -62,7 +67,11 @@
       "why": "the suite drives both halves through a browser"
     },
     "deployment-smoke": {
-      "groups": ["client", "client-read-by-server", "server"],
+      "groups": ["release", "client", "client-read-by-server", "server"],
+      "pull_request": {
+        "groups": ["release", "infrastructure", "other"],
+        "why": "takes most of a run, and a change of the application alone it finds broken almost never: on a pull request it waits for a change of what builds and deploys the images, and the push to dev and the schedule run it on every change before publish"
+      },
       "why": "builds the four application images, serves them through the edge, and installs the server layout from a signed tag of the commit"
     },
     "dependency-scan": {
@@ -82,7 +91,7 @@
       "why": "reads docker/, scripts/ and the nginx.conf of the SPA, all of them infrastructure, so it runs on a full run alone"
     },
     "docs": {
-      "groups": ["docs", "client"],
+      "groups": ["docs", "client", "release"],
       "unless": "build",
       "why": "DM.Architecture.Tests and the client unit specs; the build job runs the former anyway and the frontend job the latter"
     }

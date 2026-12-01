@@ -7,7 +7,7 @@ namespace DM.Domain.Blog.Features.Publications;
 /// <inheritdoc />
 internal class UpdatePublicationValidator : AbstractValidator<UpdatePublication>
 {
-    public UpdatePublicationValidator()
+    public UpdatePublicationValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(x => x.PublicationId)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -27,8 +27,8 @@ internal class UpdatePublicationValidator : AbstractValidator<UpdatePublication>
             // The Comment surface does not declare [private], and an edit is
             // the other way the tag gets into a stored publication.
             RuleFor(x => x.Content)
-                .Must(content => !PrivateBlockMarkup.ContainsPrivateMarkup(content))
-                .WithMessage(x => PrivateBlockMarkup.DescribeSurfaceRefusal(x.Content));
+                .Must(content => hidingMarkup.SurfaceRefusal(content) is null)
+                .WithMessage(x => hidingMarkup.SurfaceRefusal(x.Content)!);
         });
 
         When(x => x.Preview != null, () =>

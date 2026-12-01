@@ -1,6 +1,7 @@
 using System;
 using DM.Domain.Core.Enums;
 using DM.Domain.Game.Features.PostReviews;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -8,7 +9,7 @@ namespace DM.Domain.Game.Tests.Features.PostReviews;
 
 public class UpdatePostReviewValidatorShould
 {
-    private readonly UpdatePostReviewValidator validator = new();
+    private readonly UpdatePostReviewValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public void PassForValidInput()

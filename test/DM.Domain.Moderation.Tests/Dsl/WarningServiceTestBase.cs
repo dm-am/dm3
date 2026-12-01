@@ -12,6 +12,7 @@ using DM.Domain.Moderation.Features.Warnings;
 using DM.Domain.Moderation.Features.Bans;
 using DM.Testing;
 using DM.Testing.Dsl;
+using DM.Testing.Markup;
 using NSubstitute;
 
 namespace DM.Domain.Moderation.Tests.Dsl;
@@ -63,7 +64,7 @@ public abstract class WarningServiceTestBase : UnitTestBase
                 Arg.Any<IReadOnlyCollection<WarningEntityRequest>>(), Arg.Any<CancellationToken>()).Returns(new Dictionary<Guid, WarningEntityState>());
 
         service = new WarningService(
-            new CreateWarningValidator(),
+            new CreateWarningValidator(MarkupChecks.HidingMarkup),
             new ChangeWarningPointsValidator(),
             warningRepository,
             banRepository,

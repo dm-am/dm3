@@ -11,6 +11,7 @@ using DM.Domain.Game.Features.AttributeSchemas;
 using DM.Domain.Game.Features.Games;
 using DM.Testing;
 using DM.Testing.Dsl;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -30,7 +31,8 @@ public class CreateGameValidatorShould : UnitTestBase
         blacklistChecker = Mock<IUserBlacklistChecker>();
         var identityProvider = Mock<IIdentityProvider>();
         identityProvider.Current.Returns(Identities.User(masterId, UserRole.RegularUser));
-        validator = new CreateGameValidator(userLookupService, blacklistChecker, identityProvider);
+        validator = new CreateGameValidator(userLookupService, blacklistChecker, identityProvider,
+            MarkupChecks.HidingMarkup);
     }
 
     private static CreateGame ValidGame(Action<CreateGame>? change = null)
