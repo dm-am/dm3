@@ -27,8 +27,9 @@ function act(id: string, run?: ToastAction) {
 
 <template>
   <Teleport to="body">
-    <!-- No aria-live here: the container mounts with the first toast; each toast announces itself. -->
-    <div class="toast-container" v-if="toasts.length">
+    <!-- No aria-live here: the container mounts with the first toast; each toast announces itself.
+         data-over-windows: in reach while a window puts the page out of it (usePageInert). -->
+    <div class="toast-container" v-if="toasts.length" data-over-windows>
       <TransitionGroup name="toast">
         <div
           v-for="{ toast, link } in items"

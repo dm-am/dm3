@@ -10,6 +10,7 @@ import {
   type DialogActionResult,
 } from "@/shared/lib/composables/useDialogAction";
 import { fieldToFocus } from "@/shared/lib/composables/useDialogShell";
+import { usePageInert } from "@/shared/lib/composables/usePageInert";
 import { usePageScrollLock } from "@/shared/lib/composables/usePageScrollLock";
 import { useOpenWindow } from "@/shared/lib/composables/useOpenWindows";
 import { DIALOG_FORM, IN_DIALOG } from "./dialogContext";
@@ -139,11 +140,33 @@ const initialFocus = (): HTMLElement | undefined => {
   return first;
 };
 
+const inert = usePageInert();
+
+/**
+ * The page goes out of reach with the trap, the guest card's too: by then the
+ * caret is inside, and the library's root is found from it. It comes back as
+ * the trap lets go, before the trap hands the caret back to the opener.
+ */
+const reach = {
+  onPostActivate: () =>
+    inert.hold(
+      (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
+        '[aria-modal="true"]',
+      ),
+    ),
+  onDeactivate: () => inert.release(),
+};
+
 // Escape is the window's: the trap would switch itself off and hand the caret to the page.
 const focusTrap = computed(() =>
   props.auto
-    ? undefined
-    : { allowOutsideClick: true, escapeDeactivates: false, initialFocus },
+    ? reach
+    : {
+        allowOutsideClick: true,
+        escapeDeactivates: false,
+        initialFocus,
+        ...reach,
+      },
 );
 
 // The library's frame is no control: without this it is an invisible stop in the question's Tab cycle.

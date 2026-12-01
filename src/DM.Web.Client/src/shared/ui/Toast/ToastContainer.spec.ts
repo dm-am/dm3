@@ -6,6 +6,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { useToast } from "@/shared/lib/composables/useToast";
+import { OVER_WINDOWS } from "@/shared/lib/composables/usePageInert";
 import ToastContainer from "./ToastContainer.vue";
 
 /** The stack of messages as the reader finds it in the corner. */
@@ -34,6 +35,18 @@ afterEach(() => {
 describe("ToastContainer", () => {
   it("draws nothing while there is no message", () => {
     expect(document.body.querySelector(".toast-container")).toBeNull();
+  });
+
+  // The page under an open window goes out of a screen reader's reach; a message stays in it.
+  it("stays in reach over an open window", async () => {
+    toast.success("Сохранено");
+    await nextTick();
+
+    expect(
+      document.body
+        .querySelector(".toast-container")
+        ?.hasAttribute(OVER_WINDOWS),
+    ).toBe(true);
   });
 
   it("stacks the messages in the order they came, each of its kind", async () => {

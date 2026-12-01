@@ -243,7 +243,7 @@ export const REGISTER = {
     "useDialogAction": { lines: 141, why: "the busy flag, the line and the field refusals, which run, settle and claim all write" },
   } },
   "src/shared/lib/composables/useDialogShell.ts": { functions: {
-    "useDialogShell": { lines: 101, why: "the shell of an open window: the caret kept inside and given back, the page lock and the backdrop click, all tied to its open flag" },
+    "useDialogShell": { lines: 95, why: "the shell of an open window: the caret kept inside and given back, the page lock and the backdrop click, all tied to its open flag" },
   } },
   "src/shared/lib/composables/useDocumentTitle.spec.ts": { functions: {
     "describe \"titles across the client sources\" > it \"keeps the forbidden signs out of every composed title\"": { depth: 6 },
