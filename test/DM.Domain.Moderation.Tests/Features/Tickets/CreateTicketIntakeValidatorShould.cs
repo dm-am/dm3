@@ -7,6 +7,7 @@ using DM.Domain.Core.Identity;
 using DM.Domain.Moderation.Features.Tickets;
 using DM.Testing;
 using DM.Testing.Dsl;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -24,7 +25,7 @@ public class CreateTicketIntakeValidatorShould : UnitTestBase
         identityProvider = Mock<IIdentityProvider>();
         nestingLimit = Mock<IBbCodeNestingLimit>();
         nestingLimit.IsWithinLimit(Arg.Any<string>()).Returns(true);
-        validator = new CreateTicketIntakeValidator(identityProvider, nestingLimit);
+        validator = new CreateTicketIntakeValidator(identityProvider, nestingLimit, MarkupChecks.HidingMarkup);
     }
 
     private void SetGuest() =>

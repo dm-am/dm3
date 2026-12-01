@@ -7,7 +7,7 @@ namespace DM.Domain.Messaging.Features.Messages;
 /// <inheritdoc />
 internal class UpdateMessageValidator : AbstractValidator<UpdateMessage>
 {
-    public UpdateMessageValidator()
+    public UpdateMessageValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(m => m.MessageId)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -19,7 +19,7 @@ internal class UpdateMessageValidator : AbstractValidator<UpdateMessage>
 
         // An edit is the other way the tag gets into a stored message (CreateMessageValidator).
         RuleFor(m => m.Text)
-            .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
-            .WithMessage(m => PrivateBlockMarkup.DescribeSurfaceRefusal(m.Text));
+            .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
+            .WithMessage(m => hidingMarkup.SurfaceRefusal(m.Text)!);
     }
 }

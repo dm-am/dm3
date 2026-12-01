@@ -2,6 +2,7 @@ using System;
 using DM.Domain.Core.Configuration;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Forum.Features.Topics;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -9,7 +10,7 @@ namespace DM.Domain.Forum.Tests.Features.Topics;
 
 public class UpdateTopicValidatorShould
 {
-    private readonly UpdateTopicValidator validator = new();
+    private readonly UpdateTopicValidator validator = new(MarkupChecks.HidingMarkup);
 
     /// <summary>
     /// The validation of a change to an existing topic; a field left null is not changed.

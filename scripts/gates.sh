@@ -104,6 +104,12 @@ hook_tests() {
     node "$ROOT/.claude/hooks/lint-size-hint.test.js"
 }
 
+# The map decides which steps below run, so its own test runs before it does.
+ci_script_tests() {
+  node "$ROOT/scripts/ci-paths.test.mjs" &&
+    node "$ROOT/scripts/weakened-checks.test.mjs"
+}
+
 in_client() { (cd "$CLIENT" && "$@"); }
 in_root() { (cd "$ROOT" && "$@"); }
 
@@ -121,6 +127,7 @@ backend_tests() {
 full_requested() { [ -n "${DM_GATES_FULL:-}" ] || [ -n "$ONLY" ]; }
 
 step always "Хуки: собственные тесты" hook_tests
+step always "Скрипты CI: собственные тесты" ci_script_tests
 # The stand for e2e is checked first and the suite runs last, to learn that the suite has
 # nowhere to run before twenty minutes of the other gates. The script starts nothing and
 # names the command that prepares the stand.

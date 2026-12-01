@@ -5,7 +5,7 @@ namespace DM.Domain.Game.Features.GameReviews;
 
 internal class UpdateGameReviewValidator : AbstractValidator<UpdateGameReview>
 {
-    public UpdateGameReviewValidator()
+    public UpdateGameReviewValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(x => x.ReviewId)
             .NotEmpty()
@@ -24,8 +24,8 @@ internal class UpdateGameReviewValidator : AbstractValidator<UpdateGameReview>
 
         // The Comment surface does not declare [private].
         RuleFor(x => x.Text)
-            .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
+            .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
             .When(x => !string.IsNullOrEmpty(x.Text))
-            .WithMessage(x => PrivateBlockMarkup.DescribeSurfaceRefusal(x.Text));
+            .WithMessage(x => hidingMarkup.SurfaceRefusal(x.Text)!);
     }
 }

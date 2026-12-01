@@ -71,6 +71,19 @@ describe("BBCode Images", () => {
       expectRoundTrip("[img]https://example.com/photo.jpg[/img]");
     });
 
+    // A host in punycode is an address like any other, as on the server
+    // (BbAddressShould.KeepAPunycodeAddressAsTyped): kept as typed, the "--"
+    // of the label no dash, and the tag comes back unchanged.
+    it.each([
+      "https://xn--80ak6aa92e.xn--p1ai/a.png",
+      "http://xn--d1acpjx3f.xn--p1ai/",
+    ])("keeps a punycode address as typed: %s", (url) => {
+      expect(bbcodeToHtml(`[img]${url}[/img]`)).toContain(`src="${url}"`);
+      expect(bbcodeToHtml(`[link]${url}[/link]`)).toContain(`href="${url}"`);
+      expectRoundTrip(`[img]${url}[/img]`);
+      expectRoundTrip(`[link]${url}[/link]`);
+    });
+
     it("adds empty alt for accessibility", () => {
       const html = bbcodeToHtml("[img]https://example.com/photo.jpg[/img]");
       expect(html).toContain('alt=""');

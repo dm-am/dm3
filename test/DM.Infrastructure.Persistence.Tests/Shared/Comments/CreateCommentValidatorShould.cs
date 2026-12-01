@@ -4,6 +4,7 @@ using DM.Domain.Core.Content;
 using DM.Domain.Core.Exceptions;
 using DM.Infrastructure.Persistence.Shared.Comments;
 using DM.Testing;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -18,7 +19,7 @@ public class CreateCommentValidatorShould : UnitTestBase
     public CreateCommentValidatorShould()
     {
         nestingLimit.IsWithinLimit(Arg.Any<string>()).Returns(true);
-        validator = new CreateCommentValidator(nestingLimit);
+        validator = new CreateCommentValidator(nestingLimit, MarkupChecks.HidingMarkup);
     }
 
     // Text the renderer will refuse is refused here, or it is stored and shows as nothing to

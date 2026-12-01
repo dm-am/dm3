@@ -2,6 +2,7 @@ using System;
 using DM.Domain.Blog.Features.Blogs;
 using DM.Domain.Core.Enums;
 using DM.Domain.Core.Exceptions;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -9,7 +10,7 @@ namespace DM.Domain.Blog.Tests.Features.Blogs;
 
 public class UpdateBlogValidatorShould
 {
-    private readonly UpdateBlogValidator validator = new();
+    private readonly UpdateBlogValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public void PassForValidInput()

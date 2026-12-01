@@ -2,6 +2,7 @@ using System;
 using DM.Domain.Core.Content;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Messaging.Features.Messages;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -9,7 +10,7 @@ namespace DM.Domain.Messaging.Tests.Features.Messages;
 
 public class UpdateMessageValidatorShould
 {
-    private readonly UpdateMessageValidator validator = new();
+    private readonly UpdateMessageValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public void PassForValidInput()
