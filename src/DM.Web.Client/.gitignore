@@ -29,3 +29,7 @@ test-results/
 *.njsproj
 *.sln
 *.sw?
+
+# Mutation testing: the sandbox and the reports of a local Stryker run.
+.stryker-tmp/
+reports/mutation/

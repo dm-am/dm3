@@ -1,0 +1,188 @@
+name: Mutation
+
+# Mutation testing of the code changed since the last successful run: Stryker over the client,
+# Stryker.NET over the server. It changes the code one small way at a time and runs the tests;
+# a mutant the tests survive marks a test that passes on broken code (PROCESS.md, "Тест обязан
+# падать на сломанном коде"). A workflow of its own, weekly and by hand, never on a pull
+# request: a run takes far longer than the build, and the build stays as fast as it was.
+# Survivors are reported in the run summary and the artifacts and fail nothing; a run fails
+# only when a tool does.
+on:
+  schedule:
+    # Monday night, Moscow time.
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Commit to diff against; empty means the last successful run of this workflow on the branch'
+        required: false
+        default: ''
+
+# actions: read lists the earlier runs of this workflow, whose commit is the base of the diff.
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: false
+
+# The runner image and the tools are pinned as in the other workflows. Stryker is installed
+# here and not in the client's package.json: the dependency would serve a weekly job alone,
+# and the build installs every one of them on every run.
+env:
+  STRYKER_VERSION: '10.1.1'
+
+jobs:
+  changes:
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    outputs:
+      base: ${{ steps.base.outputs.base }}
+      client: ${{ steps.changed.outputs.client }}
+      server: ${{ steps.changed.outputs.server }}
+    steps:
+    # The whole history: the base is a commit of an earlier run.
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24.22.2'
+    # Named one by one, so that each test file has a caller (scriptCallers.spec.ts).
+    - name: Test the selection and the summary
+      run: node --test scripts/mutation/changed.test.mjs scripts/mutation/survivors.test.mjs
+    # The commit of the last successful run on this branch, or the one given by hand. A first
+    # run, or a base the history no longer has, diffs against the last week.
+    - name: Find the base of the diff
+      id: base
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SINCE: ${{ inputs.since }}
+        BRANCH: ${{ github.ref_name }}
+      run: |
+        base="$SINCE"
+        if [ -z "$base" ]; then
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/mutation.yml/runs?status=success&branch=$BRANCH&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty')
+        fi
+        if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+          base=$(git rev-list -1 --before='7 days ago' HEAD)
+        fi
+        if [ -z "$base" ]; then
+          base=$(git rev-list --max-parents=0 HEAD | tail -n 1)
+        fi
+        echo "base=$(git rev-parse "$base^{commit}")" >> "$GITHUB_OUTPUT"
+    - name: Select the changed files
+      id: changed
+      env:
+        BASE: ${{ steps.base.outputs.base }}
+      run: |
+        node scripts/mutation/changed.mjs "$BASE" | tee -a "$GITHUB_OUTPUT"
+    - name: Report a run with nothing to mutate
+      if: steps.changed.outputs.client == '' && steps.changed.outputs.server == '[]'
+      run: node scripts/mutation/survivors.mjs >> "$GITHUB_STEP_SUMMARY"
+
+  client:
+    needs: [changes]
+    if: needs.changes.outputs.client != ''
+    timeout-minutes: 240
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: src/DM.Web.Client
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24.22.2'
+        cache: 'npm'
+        cache-dependency-path: src/DM.Web.Client/package-lock.json
+    - name: Install client packages
+      run: npm ci
+    # --no-save leaves package.json and the lock file as they are.
+    - name: Install Stryker
+      run: >-
+        npm install --no-save
+        "@stryker-mutator/core@$STRYKER_VERSION"
+        "@stryker-mutator/vitest-runner@$STRYKER_VERSION"
+    # stryker.config.mjs holds the runner and the reporters; the files come from the diff.
+    # The step's own timeout, under the job's, fails the step instead of cancelling the job,
+    # so the summary and the artifact below still run with what the step wrote.
+    - name: Mutate the changed files
+      timeout-minutes: 220
+      env:
+        FILES: ${{ needs.changes.outputs.client }}
+      run: npx stryker run --mutate "$FILES"
+    - name: Report the survivors
+      if: ${{ always() && hashFiles('src/DM.Web.Client/reports/mutation/mutation.json') != '' }}
+      run: node ../../scripts/mutation/survivors.mjs "client=reports/mutation/mutation.json" >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v7
+      if: ${{ always() }}
+      with:
+        name: mutation-client
+        path: src/DM.Web.Client/reports/mutation/
+        if-no-files-found: warn
+
+  # One job per source project, so that a slow or failing project leaves the others their
+  # summary and their artifact. The run still fails when a tool does, and the next week diffs
+  # from the same base until a run succeeds.
+  server:
+    needs: [changes]
+    if: needs.changes.outputs.server != '[]'
+    name: server (${{ matrix.project }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.server) }}
+    timeout-minutes: 240
+    runs-on: ubuntu-24.04
+    steps:
+    # --since reads the diff from the history, so it needs the base commit.
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24.22.2'
+    # The version is pinned in .config/dotnet-tools.json.
+    - name: Install Stryker.NET
+      run: dotnet tool restore
+    # From the test project of the source project's name: Stryker.NET mutates the project it
+    # is pointed at and runs that test project over each mutant. --since leaves the files the
+    # diff does not touch unmutated. stryker-config.json holds the reporters and a break
+    # threshold of 0, so a survivor fails nothing. The step's own timeout, under the job's,
+    # fails the step instead of cancelling the job, so the summary and the artifact below
+    # still run with what the step wrote.
+    - name: Mutate the project
+      timeout-minutes: 220
+      working-directory: ${{ matrix.tests }}
+      env:
+        BASE: ${{ needs.changes.outputs.base }}
+        PROJECT: ${{ matrix.project }}
+      run: >-
+        dotnet stryker
+        --project "$PROJECT.csproj"
+        --since:"$BASE"
+        --config-file "$GITHUB_WORKSPACE/stryker-config.json"
+        --output "$RUNNER_TEMP/mutation/$PROJECT"
+    # hashFiles sees the workspace alone, so the report outside it is looked for here.
+    - name: Report the survivors
+      if: ${{ always() }}
+      env:
+        PROJECT: ${{ matrix.project }}
+      run: |
+        report="$RUNNER_TEMP/mutation/$PROJECT/reports/mutation-report.json"
+        if [ -f "$report" ]; then
+          node scripts/mutation/survivors.mjs "$PROJECT=$report" >> "$GITHUB_STEP_SUMMARY"
+        fi
+    - uses: actions/upload-artifact@v7
+      if: ${{ always() }}
+      with:
+        name: mutation-server-${{ matrix.project }}
+        path: ${{ runner.temp }}/mutation/${{ matrix.project }}/
+        if-no-files-found: warn

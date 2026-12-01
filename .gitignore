@@ -62,3 +62,6 @@ src/DM.Web.Client/playwright-report/
 src/DM.Web.Client/blob-report/
 
 src/DM.Web.Client/e2e/.auth/
+
+# Stryker.NET writes its reports beside the test project it runs in.
+StrykerOutput/
