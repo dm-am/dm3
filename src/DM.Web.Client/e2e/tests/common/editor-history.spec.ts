@@ -9,7 +9,10 @@ import { test, type Role, type Target } from "../../fixtures/roles";
  * the field's history, so Ctrl+Z takes back the tag and not what was typed
  * before it; a blank line copied in the visual mode is pasted back as one.
  * The chords are ControlOrMeta, which Playwright resolves by the platform, so
- * every browser of the config runs them.
+ * every browser of the config runs them. Copy and paste are events sent in the
+ * page with a DataTransfer of their own: the editor fills it on copy and reads
+ * it on paste, and the machine's clipboard, missing on some CI runners, is
+ * never touched.
  */
 const TOPIC = "/forum/general/5";
 const EDITOR = "main#main .bbcode-editor-wrapper";
@@ -71,10 +74,42 @@ test.describe("The history and the clipboard of the editor", () => {
     await page.keyboard.type("two");
 
     await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.press("ControlOrMeta+c");
+    const copied = await visual.evaluate((element) => {
+      const clipboardData = new DataTransfer();
+      const event = new ClipboardEvent("copy", {
+        bubbles: true,
+        cancelable: true,
+      });
+      // Firefox drops the clipboardData init option, so the event carries
+      // the DataTransfer as its own property in every engine.
+      Object.defineProperty(event, "clipboardData", { value: clipboardData });
+      element.dispatchEvent(event);
+      return {
+        taken: event.defaultPrevented,
+        html: clipboardData.getData("text/html"),
+        text: clipboardData.getData("text/plain"),
+      };
+    });
+    // The editor wrote the copy itself; its HTML carries the slice it copied.
+    expect(copied.taken).toBe(true);
+    expect(copied.html).toContain("data-pm-slice");
+    expect(copied.text).toBe("one\n\ntwo");
+
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.press("Enter");
-    await page.keyboard.press("ControlOrMeta+v");
+    const pasteTaken = await visual.evaluate((element, { html, text }) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/html", html);
+      clipboardData.setData("text/plain", text);
+      const event = new ClipboardEvent("paste", {
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, "clipboardData", { value: clipboardData });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    }, copied);
+    expect(pasteTaken).toBe(true);
 
     await editor.getByRole("button", { name: "Режим BBCode" }).click();
     // The paste stands after the typed text, on lines of its own.
