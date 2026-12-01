@@ -245,6 +245,8 @@ public partial class AgentToolingShould
         "block-in-subagents.test.js",
         "lint-agent-files.test.js",
         "lint-size-hint.test.js",
+        "block-stray-files.test.js",
+        "remind-after-merge.test.js",
         "ci-paths.test.mjs",
         "weakened-checks.test.mjs",
         "ci-paths.mjs",
