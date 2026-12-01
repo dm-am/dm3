@@ -4,6 +4,7 @@ using DM.Domain.Core.Enums;
 using DM.Domain.Core.Content;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Game.Features.Games;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -11,7 +12,7 @@ namespace DM.Domain.Game.Tests.Features.Games;
 
 public class UpdateGameValidatorShould
 {
-    private readonly UpdateGameValidator validator = new();
+    private readonly UpdateGameValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public async Task PassForValidInput()

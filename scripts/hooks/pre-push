@@ -99,6 +99,11 @@ node "$ROOT/.claude/hooks/lint-agent-files.test.js"
 say "Хуки: подсказка, как резать, под находкой размера"
 node "$ROOT/.claude/hooks/lint-size-hint.test.js"
 
+# The map below decides which gates run, so its own test runs before it does.
+say "Скрипты CI: карта путей и счет ослабленных проверок"
+node "$ROOT/scripts/ci-paths.test.mjs"
+node "$ROOT/scripts/weakened-checks.test.mjs"
+
 # The map's verdict: a "<job>=true|false" line per job. The report of groups and skipped jobs
 # goes to stderr, i.e. here.
 say "Пути: какие гейты нужны этому пушу"

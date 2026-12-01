@@ -6,7 +6,7 @@ namespace DM.Domain.Moderation.Features.Warnings;
 
 internal class CreateWarningValidator : AbstractValidator<CreateWarning>
 {
-    public CreateWarningValidator()
+    public CreateWarningValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(w => w.Username)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -18,8 +18,8 @@ internal class CreateWarningValidator : AbstractValidator<CreateWarning>
         RuleFor(w => w.Reason)
             .NotEmpty().WithMessage(ValidationError.Empty)
             .MaximumLength(WarningPolicy.ReasonMaxLength).WithMessage(ValidationError.Long)
-            .Must(reason => !PrivateBlockMarkup.ContainsPrivateMarkup(reason))
-            .WithMessage(w => PrivateBlockMarkup.DescribeSurfaceRefusal(w.Reason));
+            .Must(reason => hidingMarkup.SurfaceRefusal(reason) is null)
+            .WithMessage(w => hidingMarkup.SurfaceRefusal(w.Reason)!);
 
         RuleFor(w => w.EntityType)
             .MaximumLength(100).WithMessage(ValidationError.Long);

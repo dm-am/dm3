@@ -4,6 +4,7 @@ using DM.Domain.Core.Content;
 using DM.Domain.Core.Enums;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Moderation.Features.Bans;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -20,7 +21,7 @@ public class CreateBanValidatorShould
     {
         var clock = Substitute.For<IDateTimeProvider>();
         clock.Now.Returns(Now);
-        validator = new CreateBanValidator(clock);
+        validator = new CreateBanValidator(clock, MarkupChecks.HidingMarkup);
     }
 
     [Fact]

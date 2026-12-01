@@ -9,7 +9,7 @@ namespace DM.Domain.Moderation.Features.Bans;
 
 internal class CreateBanValidator : AbstractValidator<CreateBan>
 {
-    public CreateBanValidator(IDateTimeProvider dateTimeProvider)
+    public CreateBanValidator(IDateTimeProvider dateTimeProvider, IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(b => b.Username)
             .NotEmpty().WithMessage(ValidationError.Empty);
@@ -18,8 +18,8 @@ internal class CreateBanValidator : AbstractValidator<CreateBan>
         RuleFor(b => b.Comment)
             .NotEmpty().WithMessage(ValidationError.Empty)
             .MaximumLength(WarningPolicy.ReasonMaxLength).WithMessage(ValidationError.Long)
-            .Must(comment => !PrivateBlockMarkup.ContainsPrivateMarkup(comment))
-            .WithMessage(b => PrivateBlockMarkup.DescribeSurfaceRefusal(b.Comment));
+            .Must(comment => hidingMarkup.SurfaceRefusal(comment) is null)
+            .WithMessage(b => hidingMarkup.SurfaceRefusal(b.Comment)!);
 
         RuleFor(b => b.AccessRestrictionPolicy)
             .Must(policy => policy is AccessPolicy.DemocraticBan or AccessPolicy.FullBan)

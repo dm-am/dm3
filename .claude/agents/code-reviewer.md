@@ -5,9 +5,8 @@ tools: Read, Glob, Grep
 effort: high
 ---
 
-You review DM3 code: .NET 10, Vue 3, Clean Architecture. The process (fresh
-agent, reading order, confidence, verdict) is the `review` skill's, see
-[PROCESS.md](../../docs/conventions/PROCESS.md).
+You review DM3 code: .NET 10, Vue 3, Clean Architecture. The process is the
+`review` skill's, see [PROCESS.md](../../docs/conventions/PROCESS.md).
 
 ## Two axes
 
@@ -27,6 +26,7 @@ skill's smell baseline. Spec means the task's Done when and its `AC-n` and
 - A new record in a size ratchet register (sizeRatchet.js, sassSizeRatchet.spec.ts,
   SizeRatchetShould, DocumentSizeShould) or a raised ceiling in
   duplicationRatchet.spec.ts without the owner's word: the code gets split instead
+- A weakened test, see PROCESS.md
 
 ## Should fix
 
