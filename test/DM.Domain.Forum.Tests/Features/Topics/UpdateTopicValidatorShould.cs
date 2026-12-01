@@ -11,17 +11,21 @@ public class UpdateTopicValidatorShould
 {
     private readonly UpdateTopicValidator validator = new();
 
+    /// <summary>
+    /// The validation of a change to an existing topic; a field left null is not changed.
+    /// </summary>
+    private TestValidationResult<UpdateTopic> Validate(string? title = null, string? text = null) =>
+        validator.TestValidate(new UpdateTopic
+        {
+            TopicId = Guid.NewGuid(),
+            Title = title,
+            Text = text
+        });
+
     [Fact]
     public void PassForValidInput()
     {
-        var input = new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Title = "Updated topic title"
-        };
-
-        var result = validator.TestValidate(input);
-        result.ShouldNotHaveAnyValidationErrors();
+        Validate(title: "Updated topic title").ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
@@ -41,55 +45,28 @@ public class UpdateTopicValidatorShould
     [Fact]
     public void PassWhenTitleIsNull()
     {
-        var input = new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Title = null
-        };
-
-        var result = validator.TestValidate(input);
-        result.ShouldNotHaveAnyValidationErrors();
+        Validate(title: null).ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void FailWhenTitleIsEmpty()
     {
-        var input = new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Title = ""
-        };
-
-        var result = validator.TestValidate(input);
-        result.ShouldHaveValidationErrorFor(x => x.Title)
+        Validate(title: "").ShouldHaveValidationErrorFor(x => x.Title)
             .WithErrorMessage(ValidationError.Empty);
     }
 
     [Fact]
     public void FailWhenTitleExceedsMaxLength()
     {
-        var input = new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Title = new string('x', TopicPolicy.TitleMaxLength + 1)
-        };
-
-        var result = validator.TestValidate(input);
-        result.ShouldHaveValidationErrorFor(x => x.Title)
+        Validate(title: new string('x', TopicPolicy.TitleMaxLength + 1))
+            .ShouldHaveValidationErrorFor(x => x.Title)
             .WithErrorMessage(ValidationError.Long);
     }
 
     [Fact]
     public void PassWithMaximumValidLength()
     {
-        var input = new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Title = new string('x', TopicPolicy.TitleMaxLength)
-        };
-
-        var result = validator.TestValidate(input);
-        result.ShouldNotHaveAnyValidationErrors();
+        Validate(title: new string('x', TopicPolicy.TitleMaxLength)).ShouldNotHaveAnyValidationErrors();
     }
 
     [Theory]
@@ -97,41 +74,19 @@ public class UpdateTopicValidatorShould
     [InlineData("   ")]
     public void FailWhenTextIsBlank(string text)
     {
-        var input = new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Text = text
-        };
-
-        var result = validator.TestValidate(input);
-        result.ShouldHaveValidationErrorFor(x => x.Text)
+        Validate(text: text).ShouldHaveValidationErrorFor(x => x.Text)
             .WithErrorMessage(ValidationError.Empty);
     }
 
     [Fact]
     public void PassWhenTextIsNull()
     {
-        var input = new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Text = null
-        };
-
-        var result = validator.TestValidate(input);
-        result.ShouldNotHaveAnyValidationErrors();
+        Validate(text: null).ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]
     public void RefuseHidingMarkupTheSurfaceDoesNotDeclare()
     {
-        var input = new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Text = "до [private=\"Чак\"]СЕКРЕТ[/private] после"
-        };
-
-        var result = validator.TestValidate(input);
-
-        result.ShouldHaveValidationErrorFor(t => t.Text);
+        Validate(text: "до [private=\"Чак\"]СЕКРЕТ[/private] после").ShouldHaveValidationErrorFor(t => t.Text);
     }
 }
