@@ -23,8 +23,8 @@ namespace BBCodeParser.Nodes
         /// The text as the author typed it, before any substitution.
         /// </summary>
         /// <remarks>
-        /// DM3 addition against the original: public, so a filter can read the
-        /// address a content tag holds before the walk decides to draw it.
+        /// DM3 addition against the original: public, so the policy can read the
+        /// address a content tag holds before the pass decides to keep it.
         /// </remarks>
         public string Text => text;
 
@@ -55,9 +55,7 @@ namespace BBCodeParser.Nodes
             StringBuilder output,
             Stack<EmitStep> pending,
             EmitStep step,
-            Dictionary<string, string> securitySubstitutions,
-            Func<Node, bool> filter,
-            Func<Node, string, string> filterAttributeValue)
+            Dictionary<string, string> securitySubstitutions)
         {
             if (step.Mode == EmitMode.Bb)
             {

@@ -7,7 +7,7 @@ using System.Text;
 namespace BBCodeParser.Nodes
 {
     /// <summary>
-    /// A line that held nothing but what the walk erases goes with it, and takes
+    /// A line that held nothing but what the pass erases goes with it, and takes
     /// one line break along.
     /// </summary>
     /// <remarks>
@@ -24,7 +24,7 @@ namespace BBCodeParser.Nodes
         /// The text children of <paramref name="parent" /> that lose a line break,
         /// by index, with what is left of each - null for one left with nothing -
         /// or null when no line goes. <paramref name="shown" /> says, child by
-        /// child, whether the walk draws it.
+        /// child, whether the pass keeps it.
         /// </summary>
         internal static Dictionary<int, TextNode> Trim(Node parent, bool[] shown)
         {
@@ -196,7 +196,7 @@ namespace BBCodeParser.Nodes
             return trimmed;
         }
 
-        /// <summary>Whether everything the walk shows of the children is white space.</summary>
+        /// <summary>Whether everything the pass keeps of the children is white space.</summary>
         private static bool IsOnlyWhiteSpaceAround(IReadOnlyList<Node> children, bool[] shown)
         {
             for (var i = 0; i < children.Count; i++)

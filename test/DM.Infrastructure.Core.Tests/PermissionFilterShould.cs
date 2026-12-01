@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using BBCodeParser.Nodes;
 using DM.Domain.Core.Enums;
 using DM.Infrastructure.Core.Parsing;
+using DM.Infrastructure.Core.Parsing.Visitors;
 using AwesomeAssertions;
 using Xunit;
 using static DM.Infrastructure.Core.Tests.BbVisibilityRender;
@@ -113,4 +116,37 @@ public class PermissionFilterShould
         html.Should().Contain("<strong>bold</strong>");
         html.Should().Contain("plain text");
     }
+
+    private const string Addressed = "до [private=\"B\"]secret[/private] после";
+
+    [Fact]
+    public void LeaveABlockTheReaderDoesNotReadOutOfTheTreeItGivesTheOutput()
+    {
+        var tree = ParseAddressed();
+
+        var visible = PermissionFilter.Apply(tree, DisplayCtxForGamePost(Viewer(UserRole.RegularUser, OtherUser)));
+
+        visible.Children.OfType<TagNode>().Should().BeEmpty();
+        visible.ToBb().Should().Be("до  после");
+        tree.Children.OfType<TagNode>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void GiveABlockItsRecipientsInTheTreeItGivesTheOutput()
+    {
+        var ctx = DisplayCtxForGamePost(Viewer(UserRole.RegularUser, AuthorId)) with
+        {
+            PrivateAddresseeNamesByAttribute = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["B"] = ["Борис"]
+            }
+        };
+
+        var visible = PermissionFilter.Apply(ParseAddressed(), ctx);
+
+        visible.Children.OfType<TagNode>().Single().AttributeValue.Should().Be("Борис");
+    }
+
+    private static NodeTree ParseAddressed() =>
+        new BbParserProvider().GetForSurface(BbSurface.GamePost).Parse(Addressed);
 }
