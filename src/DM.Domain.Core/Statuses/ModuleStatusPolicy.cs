@@ -11,11 +11,18 @@ namespace DM.Domain.Core.Statuses;
 /// <param name="ClosedReason">Reason it is closed for; only stored while it is.</param>
 /// <param name="ActivatedUtc">Moment it first became active, if it ever did.</param>
 /// <param name="ClosedUtc">Moment it stopped, if it is stopped.</param>
+/// <param name="LastFinishedUtc">
+/// Moment it was last finished, kept through a reopening; null for a module that
+/// keeps no such moment.
+/// </param>
+/// <param name="LastPostUtc">Moment of its latest post, if it keeps one.</param>
 public sealed record ModuleLifecycle(
     ModuleStatus Status,
     ClosedReason ClosedReason,
     DateTimeOffset? ActivatedUtc,
-    DateTimeOffset? ClosedUtc);
+    DateTimeOffset? ClosedUtc,
+    DateTimeOffset? LastFinishedUtc = null,
+    DateTimeOffset? LastPostUtc = null);
 
 /// <remarks>
 /// A null field is one the move does not touch: the update entities of both
@@ -27,12 +34,17 @@ public sealed record ModuleLifecycle(
 /// <param name="ActivatedUtc">Activation stamp to write, or null to keep the stored one.</param>
 /// <param name="ClosedUtc">Closing stamp to write, or null to keep the stored one.</param>
 /// <param name="ClearClosedUtc">Whether the closing stamp is dropped instead of written.</param>
+/// <param name="LastFinishedUtc">
+/// Finishing stamp to remember past a reopening, or null to keep the stored one;
+/// a module that keeps no such stamp ignores it.
+/// </param>
 public sealed record ModuleStatusChange(
     ModuleStatus Status,
     ClosedReason? ClosedReason,
     DateTimeOffset? ActivatedUtc,
     DateTimeOffset? ClosedUtc,
-    bool ClearClosedUtc);
+    bool ClearClosedUtc,
+    DateTimeOffset? LastFinishedUtc = null);
 
 /// <summary>
 /// The status state machine of a module: which move is legal from which state,
@@ -71,8 +83,7 @@ public static class ModuleStatusPolicy
                 : throw Illegal(transition, module),
 
             ModuleStatusTransition.Finish => module.Status == ModuleStatus.Active
-                ? new ModuleStatusChange(
-                    ModuleStatus.Closed, ClosedReason.Finished, null, now, false)
+                ? Finished(module, now)
                 : throw Illegal(transition, module),
 
             // Active -> Closed+None, or Closed+Frozen -> Closed+None: a module
@@ -85,12 +96,31 @@ public static class ModuleStatusPolicy
 
             ModuleStatusTransition.Reopen => module.Status == ModuleStatus.Closed
                 ? new ModuleStatusChange(
-                    ModuleStatus.Active, ClosedReason.None, FirstActivation(module, now), null, true)
+                    ModuleStatus.Active, ClosedReason.None, FirstActivation(module, now), null, true,
+                    FinishedMoment(module))
                 : throw Illegal(transition, module),
 
             _ => throw new HttpException(
                 HttpStatusCode.BadRequest, RefusalMessage.UnknownStatusTransition)
         };
+
+    // A finish with no post since the previous one goes back to that one's moment,
+    // so reopening and finishing again does not lift the module in the finished list;
+    // a continuation or an epilogue makes it a fresh finish.
+    private static ModuleStatusChange Finished(ModuleLifecycle module, DateTimeOffset now)
+    {
+        var stamp = module.LastFinishedUtc is { } previous && !(module.LastPostUtc > previous)
+            ? previous
+            : now;
+        return new ModuleStatusChange(
+            ModuleStatus.Closed, ClosedReason.Finished, null, stamp, false, stamp);
+    }
+
+    // The closing date of a finished module, kept as its finishing moment before the
+    // reopening drops it: a finish written outside this machine (seeds, an import)
+    // stamps the closing date alone.
+    private static DateTimeOffset? FinishedMoment(ModuleLifecycle module) =>
+        module.ClosedReason == ClosedReason.Finished ? module.ClosedUtc : null;
 
     // The moment of the first activation, which a later one does not overwrite.
     private static DateTimeOffset? FirstActivation(ModuleLifecycle module, DateTimeOffset now) =>

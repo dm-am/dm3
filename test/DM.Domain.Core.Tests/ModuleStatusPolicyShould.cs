@@ -26,8 +26,10 @@ public class ModuleStatusPolicyShould
         ModuleStatus status,
         ClosedReason closedReason = ClosedReason.None,
         DateTimeOffset? activatedUtc = null,
-        DateTimeOffset? closedUtc = null) =>
-        new(status, closedReason, activatedUtc, closedUtc);
+        DateTimeOffset? closedUtc = null,
+        DateTimeOffset? lastFinishedUtc = null,
+        DateTimeOffset? lastPostUtc = null) =>
+        new(status, closedReason, activatedUtc, closedUtc, lastFinishedUtc, lastPostUtc);
 
     [Fact]
     public void ActivateADraftAndStampTheFirstActivation()
@@ -76,6 +78,7 @@ public class ModuleStatusPolicyShould
         change.Status.Should().Be(ModuleStatus.Closed);
         change.ClosedReason.Should().Be(ClosedReason.Frozen);
         change.ClosedUtc.Should().Be(Now);
+        change.LastFinishedUtc.Should().BeNull("only a finish is remembered past a reopening");
         change.ActivatedUtc.Should().BeNull();
         change.ClearClosedUtc.Should().BeFalse();
     }
@@ -89,8 +92,53 @@ public class ModuleStatusPolicyShould
         change.Status.Should().Be(ModuleStatus.Closed);
         change.ClosedReason.Should().Be(ClosedReason.Finished);
         change.ClosedUtc.Should().Be(Now);
+        change.LastFinishedUtc.Should().Be(Now, "a later finish without new posts comes back to it");
         change.ActivatedUtc.Should().BeNull();
         change.ClearClosedUtc.Should().BeFalse();
+    }
+
+    [Fact]
+    public void FinishAgainAtTheEarlierMomentWhenNoPostCameSinceIt()
+    {
+        var finished = Now.AddDays(-7);
+
+        var change = ModuleStatusPolicy.Resolve(
+            ModuleStatusTransition.Finish,
+            Module(ModuleStatus.Active, lastFinishedUtc: finished, lastPostUtc: finished.AddDays(-3)),
+            Now);
+
+        change.ClosedReason.Should().Be(ClosedReason.Finished);
+        change.ClosedUtc.Should().Be(finished,
+            "reopening and finishing again without a post would otherwise lift the game in the finished list");
+        change.LastFinishedUtc.Should().Be(finished);
+    }
+
+    [Fact]
+    public void FinishAgainAtTheEarlierMomentWhenTheModuleHasNoPostsAtAll()
+    {
+        var finished = Now.AddDays(-7);
+
+        var change = ModuleStatusPolicy.Resolve(
+            ModuleStatusTransition.Finish,
+            Module(ModuleStatus.Active, lastFinishedUtc: finished),
+            Now);
+
+        change.ClosedUtc.Should().Be(finished);
+        change.LastFinishedUtc.Should().Be(finished);
+    }
+
+    [Fact]
+    public void FinishAgainNowWhenAPostCameAfterTheEarlierFinish()
+    {
+        var finished = Now.AddDays(-7);
+
+        var change = ModuleStatusPolicy.Resolve(
+            ModuleStatusTransition.Finish,
+            Module(ModuleStatus.Active, lastFinishedUtc: finished, lastPostUtc: finished.AddDays(2)),
+            Now);
+
+        change.ClosedUtc.Should().Be(Now, "a continuation or an epilogue lifts the game as a fresh finish");
+        change.LastFinishedUtc.Should().Be(Now);
     }
 
     [Theory]
@@ -118,6 +166,7 @@ public class ModuleStatusPolicyShould
         change.Status.Should().Be(ModuleStatus.Closed);
         change.ClosedReason.Should().Be(ClosedReason.None);
         change.ClosedUtc.Should().Be(Now);
+        change.LastFinishedUtc.Should().BeNull("only a finish is remembered past a reopening");
         change.ActivatedUtc.Should().BeNull();
         change.ClearClosedUtc.Should().BeFalse();
     }
@@ -159,7 +208,6 @@ public class ModuleStatusPolicyShould
 
     [Theory]
     [InlineData(ClosedReason.None)]
-    [InlineData(ClosedReason.Finished)]
     [InlineData(ClosedReason.Frozen)]
     public void ReopenAClosedModuleWhateverItWasClosedFor(ClosedReason closedReason)
     {
@@ -173,6 +221,28 @@ public class ModuleStatusPolicyShould
         change.ClosedReason.Should().Be(ClosedReason.None);
         change.ClearClosedUtc.Should().BeTrue();
         change.ClosedUtc.Should().BeNull();
+        change.LastFinishedUtc.Should().BeNull("only a finish is remembered past a reopening");
+        change.ActivatedUtc.Should().BeNull("it was active once already");
+    }
+
+    [Fact]
+    public void ReopenAFinishedModuleAndRememberTheMomentItWasFinished()
+    {
+        // A finish written outside the status move (seeds, the DM2 import) stamps only the
+        // closing date, which the reopening is about to drop.
+        var finished = Now.AddDays(-7);
+
+        var change = ModuleStatusPolicy.Resolve(
+            ModuleStatusTransition.Reopen,
+            Module(ModuleStatus.Closed, ClosedReason.Finished,
+                activatedUtc: Now.AddMonths(-2), closedUtc: finished),
+            Now);
+
+        change.Status.Should().Be(ModuleStatus.Active);
+        change.ClosedReason.Should().Be(ClosedReason.None);
+        change.ClearClosedUtc.Should().BeTrue();
+        change.ClosedUtc.Should().BeNull();
+        change.LastFinishedUtc.Should().Be(finished, "the moment of the finish outlives the reopening");
         change.ActivatedUtc.Should().BeNull("it was active once already");
     }
 

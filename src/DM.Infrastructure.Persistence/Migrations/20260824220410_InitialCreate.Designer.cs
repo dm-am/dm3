@@ -2757,6 +2757,9 @@ namespace DM.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("LastCommentId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("LastFinishedUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset?>("LastPostCreatedUtc")
                         .HasColumnType("timestamp with time zone");
 

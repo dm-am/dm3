@@ -120,6 +120,11 @@ public class UpdateGameEntity
     public bool ClearClosedUtc { get; set; }
 
     /// <summary>
+    /// Finishing; a reopening leaves it
+    /// </summary>
+    public DateTimeOffset? LastFinishedUtc { get; set; }
+
+    /// <summary>
     /// Written only when <see cref="SetMentorId"/> is true, where null clears the curator
     /// </summary>
     public Guid? MentorId { get; set; }

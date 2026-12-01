@@ -215,6 +215,8 @@ public static class GameMappers
             g => new GameDetails
             {
                 Info = g.Info!,
+                LastFinishedUtc = g.LastFinishedUtc,
+                LastPostCreatedUtc = g.LastPostCreatedUtc,
                 HideDiceResult = g.HideDiceResult,
                 ShowPrivateMessages = g.ShowPrivateMessages,
                 Rooms = g.Rooms.Select(r => RoomProjection.Splice(r)).ToList(),

@@ -36,7 +36,9 @@ public class GameStatusTransitionShould : GameServiceTestBase
         DateTimeOffset? activatedUtc = null,
         DateTimeOffset? closedUtc = null,
         PremoderationStatus premoderationStatus = PremoderationStatus.Approved,
-        Guid? masterId = null)
+        Guid? masterId = null,
+        DateTimeOffset? lastFinishedUtc = null,
+        DateTimeOffset? lastPostCreatedUtc = null)
     {
         var gameId = Guid.NewGuid();
         var game = new GameDetails
@@ -46,6 +48,8 @@ public class GameStatusTransitionShould : GameServiceTestBase
             ClosedReason = closedReason,
             ActivatedUtc = activatedUtc,
             ClosedUtc = closedUtc,
+            LastFinishedUtc = lastFinishedUtc,
+            LastPostCreatedUtc = lastPostCreatedUtc,
             PremoderationStatus = premoderationStatus,
             Master = new GeneralUser { UserId = masterId ?? currentUserId },
             Recruitment = new GameRecruitment()
@@ -113,6 +117,33 @@ public class GameStatusTransitionShould : GameServiceTestBase
         capturedUpdate.IsRecruitmentOpen.Should().BeFalse();
         await producer.Received(1).SendAsync(
             Arg.Is<IEnumerable<EventType>>(e => e.Contains(EventType.StatusGameFinished)), gameId);
+    }
+
+    [Fact]
+    public async Task FinishAgainAtTheEarlierMomentWhenNoPostCameSinceIt()
+    {
+        var finished = now.AddDays(-7);
+        var gameId = SetupGame(ModuleStatus.Active, activatedUtc: now.AddMonths(-2),
+            lastFinishedUtc: finished, lastPostCreatedUtc: finished.AddDays(-1));
+
+        await service.ChangeStatusAsync(gameId, ModuleStatusTransition.Finish);
+
+        capturedUpdate!.ClosedReason.Should().Be(ClosedReason.Finished);
+        capturedUpdate.ClosedUtc.Should().Be(finished);
+        capturedUpdate.LastFinishedUtc.Should().Be(finished);
+    }
+
+    [Fact]
+    public async Task FinishAgainNowWhenAPostCameAfterTheEarlierFinish()
+    {
+        var finished = now.AddDays(-7);
+        var gameId = SetupGame(ModuleStatus.Active, activatedUtc: now.AddMonths(-2),
+            lastFinishedUtc: finished, lastPostCreatedUtc: finished.AddDays(1));
+
+        await service.ChangeStatusAsync(gameId, ModuleStatusTransition.Finish);
+
+        capturedUpdate!.ClosedUtc.Should().Be(now);
+        capturedUpdate.LastFinishedUtc.Should().Be(now);
     }
 
     [Fact]
