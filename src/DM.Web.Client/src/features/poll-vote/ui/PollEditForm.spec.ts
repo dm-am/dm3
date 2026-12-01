@@ -2,23 +2,14 @@
  * @vitest-environment jsdom
  */
 
-// The device is in Moscow for the file (see "PollEditForm dates" below).
-const MACHINE_ZONE = process.env.TZ;
-process.env.TZ = "Europe/Moscow";
-
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-  afterEach,
-  afterAll,
-} from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import PollEditForm from "./PollEditForm.vue";
 import { setAccountTimeZone } from "@/shared/lib/utils/timeZone";
 import type { Poll } from "@/entities/poll";
+
+/** The zone of the machine, restored after every test that moves the device. */
+const MACHINE_ZONE = process.env.TZ;
 
 const { editPoll } = vi.hoisted(() => ({ editPoll: vi.fn() }));
 
@@ -216,7 +207,9 @@ describe("PollEditForm refusals", () => {
 describe("PollEditForm dates", () => {
   let editor: ReturnType<typeof open>;
 
+  // The device is in Moscow around each test, so any order or re-run sees the same.
   beforeEach(() => {
+    process.env.TZ = "Europe/Moscow";
     editPoll.mockReset();
     editPoll.mockResolvedValue({ data: { id: "poll-1" }, error: null });
     setAccountTimeZone("Asia/Tokyo");
@@ -227,9 +220,6 @@ describe("PollEditForm dates", () => {
     editor.unmount();
     document.body.innerHTML = "";
     setAccountTimeZone(null);
-  });
-
-  afterAll(() => {
     if (MACHINE_ZONE === undefined) delete process.env.TZ;
     else process.env.TZ = MACHINE_ZONE;
   });

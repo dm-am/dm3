@@ -4,13 +4,11 @@
 
 /**
  * The clock the site shows time by: the account's zone for a signed-in reader,
- * the device's for a guest, UTC for an account without one. The device is set
- * to Moscow before anything reads the clock, and restored after the file.
+ * the device's for a guest, UTC for an account without one. The device is in
+ * Moscow around each test, so any order or re-run sees the same.
  */
-const MACHINE_ZONE = process.env.TZ;
-process.env.TZ = "Europe/Moscow";
 
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import { mount } from "@vue/test-utils";
 import {
@@ -34,9 +32,15 @@ const POST_CREATED = "2026-09-26T20:09:00Z";
 /** U+00A0, the space that does not break a line. */
 const NBSP = "\u00a0";
 
-afterEach(() => setAccountTimeZone(null));
+/** The zone of the machine, restored after every test. */
+const MACHINE_ZONE = process.env.TZ;
 
-afterAll(() => {
+beforeEach(() => {
+  process.env.TZ = "Europe/Moscow";
+});
+
+afterEach(() => {
+  setAccountTimeZone(null);
   if (MACHINE_ZONE === undefined) delete process.env.TZ;
   else process.env.TZ = MACHINE_ZONE;
 });

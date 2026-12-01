@@ -20,7 +20,11 @@ const CLIENT = "src/DM.Web.Client/";
 
 // The same files the coverage of vite.config.ts leaves out, the harness beside
 // a spec and the entry, plus the gates: they are tests of the tree themselves.
-const CLIENT_SOURCE = /^src\/.+\.(?:ts|vue)$/;
+// Components (.vue) are left out as well: Stryker instruments the arguments of
+// defineProps, defineEmits, withDefaults and defineModel, which the Vue
+// compiler hoists out of setup(), so a mutated component does not compile and
+// the initial test run fails.
+const CLIENT_SOURCE = /^src\/.+\.(?:ts|js)$/;
 const NOT_MUTATED =
   /(?:\.spec\.ts|\.doubles\.ts|\.fixtures\.ts|\.d\.ts)$|^src\/gates\/|^src\/app\/main\.ts$/;
 
@@ -31,6 +35,14 @@ export const clientFiles = (paths) =>
     .map((path) => path.slice(CLIENT.length))
     .filter((path) => CLIENT_SOURCE.test(path) && !NOT_MUTATED.test(path));
 
+// The code EF generates for the one migration: InitialCreate, its Designer and
+// the model snapshot. Schema changes go into InitialCreate (DATA_STORAGE.md,
+// "Миграции"), so it changes nearly every week, and it holds no logic a test
+// could kill a mutant in: its thousands of literals timed the Persistence job
+// out on the first run. The mutate patterns of stryker-config.json leave the
+// same files out of a project that is mutated for its other changes.
+const GENERATED = /\/Migrations\/|\.Designer\.cs$|ModelSnapshot\.cs$/;
+
 /**
  * The source projects with changed C# that have a test project named after
  * them. The integration tests are named differently on purpose: each of their
@@ -39,6 +51,7 @@ export const clientFiles = (paths) =>
 export const serverProjects = (paths, testProjects) => {
   const changed = new Set(
     paths
+      .filter((path) => !GENERATED.test(path))
       .map((path) => /^src\/([^/]+)\/.+\.cs$/.exec(path)?.[1])
       .filter(Boolean),
   );
