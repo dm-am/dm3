@@ -15,11 +15,12 @@
       "paths": [
         "src/DM.Web.Client/src/assets/styles/**",
         "src/DM.Web.Client/src/shared/lib/bbcode/bbcodeGrammar.cases.ts",
+        "src/DM.Web.Client/src/shared/lib/bbcode/bbcodeTagCatalog.json",
         "src/DM.Web.Client/src/shared/lib/bbcode/hintMarkup.cases.ts",
         "src/DM.Web.Client/src/shared/lib/testing/markupCorpus.golden.json",
         "src/DM.Web.Client/src/shared/lib/testing/markupAlphabet.ts"
       ],
-      "why": "client files that .NET tests outside DM.Architecture.Tests read as data: EmailThemeShould the styles, the markup tests the grammar, hint, corpus and alphabet tables. Ahead of client, which would otherwise claim them without the build job"
+      "why": "client files that .NET tests outside DM.Architecture.Tests read as data: EmailThemeShould the styles, the markup tests the grammar, hint, corpus and alphabet tables and the tag catalogue, which DM.Infrastructure.Core also embeds. Ahead of client, which would otherwise claim them without the build job"
     },
     {
       "name": "client",

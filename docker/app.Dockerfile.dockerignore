@@ -7,8 +7,10 @@
 **/obj/
 **/node_modules/
 
-# The SPA is built by its own image from its own context; the backend images never touch it.
+# The SPA is built by its own image from its own context; the backend images take one file
+# of it, the tag catalogue both sides read (DM.Infrastructure.Core embeds it).
 src/DM.Web.Client/
+!src/DM.Web.Client/src/shared/lib/bbcode/bbcodeTagCatalog.json
 
 test/
 docs/

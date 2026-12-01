@@ -5,6 +5,7 @@ import {
   ALL_TAGS,
   CONTEXT_TAGS,
   MAX_PIXELS,
+  READ_TAGS,
   type BBCodeContext,
 } from "./bbcodeTagSet";
 import { asTheServerReads, type BBCodeBrokenReason } from "./bbcodeSpelling";
@@ -192,10 +193,7 @@ export function validateBBCode(
   const raw: RawIssue[] = [];
   const privateOutside =
     context !== undefined && !CONTEXT_TAGS[context].includes("private");
-  const tags =
-    context === undefined
-      ? ALL_TAGS
-      : new Set([...CONTEXT_TAGS[context], "private"]);
+  const tags = context === undefined ? ALL_TAGS : READ_TAGS[context];
   readText(text, tags, raw, privateOutside);
   const lineStarts = [0];
   for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) {

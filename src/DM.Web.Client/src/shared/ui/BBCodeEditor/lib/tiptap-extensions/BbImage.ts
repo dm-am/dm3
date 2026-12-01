@@ -2,7 +2,7 @@
  * Custom BBCode Image Extension for Tiptap.
  *
  * Renders [img width="300" height="200"]address[/img] in the unified shape
- * shared by the frontend bbcode converter, backend BbParserWrapper, and every
+ * shared by the frontend bbcode converter, the backend ImageTag, and every
  * TruncatedContent consumer:
  *
  *   - Default size: <img class="bb-image" data-bb-tag="img" src="..." alt="">

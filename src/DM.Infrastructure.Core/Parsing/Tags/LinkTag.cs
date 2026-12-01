@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Web;
 using BBCodeParser.Nodes;
 using BBCodeParser.Tags;
@@ -16,10 +15,7 @@ internal sealed class LinkTag : ContentTag
 
     private const string Text = "text";
 
-    private static readonly IReadOnlyDictionary<string, ParameterKind> Declared =
-        new Dictionary<string, ParameterKind> { [Text] = ParameterKind.Text };
-
-    internal LinkTag() : base("link", Declared)
+    internal LinkTag() : base("link")
     {
     }
 

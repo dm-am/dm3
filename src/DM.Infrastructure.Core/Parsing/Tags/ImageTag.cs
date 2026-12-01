@@ -31,16 +31,9 @@ internal sealed class ImageTag : ContentTag
     private const string Width = "width";
     private const string Height = "height";
 
-    private static readonly IReadOnlyDictionary<string, ParameterKind> Declared =
-        new Dictionary<string, ParameterKind>
-        {
-            [Width] = ParameterKind.Size,
-            [Height] = ParameterKind.Size
-        };
-
     private readonly ImageGate _gate;
 
-    internal ImageTag(ImageGate gate) : base("img", Declared)
+    internal ImageTag(ImageGate gate) : base("img")
     {
         _gate = gate;
     }

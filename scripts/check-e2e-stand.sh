@@ -28,8 +28,11 @@ API="http://localhost:5000"
 CONTAINER="dm-api"
 SWITCH="DM_RateLimiting__Enabled=false"
 SOURCE="E2E_SOURCE_COMMIT"
-# What the API image is built from, as docker/app.Dockerfile copies it.
+# What the API image is built from, as docker/app.Dockerfile copies it, without the client tree.
 SERVER=(DM.sln Directory.Build.props Directory.Packages.props .editorconfig docker/app.Dockerfile src ":(exclude)src/DM.Web.Client")
+# The client files the image takes all the same (the negations in docker/app.Dockerfile.dockerignore).
+# Git applies an exclude after every positive pathspec, so they are compared on their own.
+CLIENT_IN_SERVER=(src/DM.Web.Client/src/shared/lib/bbcode/bbcodeTagCatalog.json)
 
 refuse() {
   echo "ERROR: $1" >&2
@@ -69,7 +72,8 @@ if [ -z "$built" ] || ! git -C "$root" cat-file -e "$built^{commit}" 2> /dev/nul
   refuse "$CONTAINER does not name the commit it was built on, so it may be an older server than the one being pushed." e2e
 fi
 
-if ! git -C "$root" diff --quiet "$built" HEAD -- "${SERVER[@]}"; then
+if ! git -C "$root" diff --quiet "$built" HEAD -- "${SERVER[@]}" ||
+  ! git -C "$root" diff --quiet "$built" HEAD -- "${CLIENT_IN_SERVER[@]}"; then
   refuse "$CONTAINER was built on ${built:0:8}, and commits since then change the server, so the suite would measure the one before them." e2e
 fi
 

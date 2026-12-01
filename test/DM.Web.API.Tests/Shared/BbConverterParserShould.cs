@@ -5,8 +5,8 @@ using Xunit;
 
 namespace DM.Web.API.Tests.Shared;
 
-// The converter renders through BbParserWrapper and casts what the provider hands it, so every
-// surface gets a wrapper for every audience it renders.
+// The converter asks the provider for the parser of every surface, for the display render and
+// the embed render, so every surface has both.
 public class BbConverterParserShould
 {
     private readonly BbParserProvider _provider = new();
@@ -15,9 +15,9 @@ public class BbConverterParserShould
 
     [Theory]
     [MemberData(nameof(Surfaces))]
-    public void HandOutTheWrapperForEveryAudience(BbSurface surface)
+    public void HandOutAParserForEveryAudience(BbSurface surface)
     {
-        _provider.GetForSurface(surface).Should().BeOfType<BbParserWrapper>("the display render casts to it");
-        _provider.GetSafeForSurface(surface).Should().BeOfType<BbParserWrapper>("the embed render casts to it");
+        _provider.GetForSurface(surface).Should().NotBeNull("the display render asks for it");
+        _provider.GetSafeForSurface(surface).Should().NotBeNull("the embed render asks for it");
     }
 }

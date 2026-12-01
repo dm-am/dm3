@@ -2,6 +2,7 @@
 // bbcodeContentTags.ts.
 
 import {
+  CONTENT_TAGS,
   MAX_DEPTH,
   type BbNode,
   type ContainerTag,
@@ -423,7 +424,7 @@ class Reader {
       return;
     }
 
-    if (tag === "tip" || tag === "img" || tag === "link" || tag === "mention") {
+    if (CONTENT_TAGS.has(tag)) {
       const read = readContentTag(frame, close);
       if ("reason" in read) {
         // The server refuses the tag and prints it as typed, what it holds in

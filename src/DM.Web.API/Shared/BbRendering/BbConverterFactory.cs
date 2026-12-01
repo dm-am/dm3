@@ -207,7 +207,7 @@ internal class BbConverterFactory(
             };
         }
 
-        private BbParserWrapper SelectParser(TBbText bbText, RenderAudience audience)
+        private IBbParser SelectParser(TBbText bbText, RenderAudience audience)
         {
             var surface = bbText.Context?.Surface ?? bbText.Surface;
 

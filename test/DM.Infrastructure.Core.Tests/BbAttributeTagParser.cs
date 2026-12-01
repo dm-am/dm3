@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using BBCodeParser;
 using BBCodeParser.Tags;
-using DM.Infrastructure.Core.Parsing;
 
 namespace DM.Infrastructure.Core.Tests;
 
@@ -9,10 +8,10 @@ namespace DM.Infrastructure.Core.Tests;
 // tag nothing else knows about leaves the encoder alone to answer for the value.
 internal static class BbAttributeTagParser
 {
-    internal static readonly BbParserWrapper Wrapper = new(new BbParser(
+    internal static readonly BbParser Parser = new(
         [
             new Tag("note", "<div class=\"note\"><div class=\"note-head\">{value}</div>", "</div>", true, false),
             new CodeTag("code", "<pre>", "</pre>")
         ],
-        BbParser.SecuritySubstitutions, new Dictionary<string, string>()));
+        BbParser.SecuritySubstitutions, new Dictionary<string, string>());
 }

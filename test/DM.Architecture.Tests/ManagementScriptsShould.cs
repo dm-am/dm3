@@ -179,6 +179,25 @@ public class ManagementScriptsShould
             "the client is built by the suite itself from the tree, so only the server can be stale");
     }
 
+    // An exclude pathspec wins over every positive one, so a client file the API image takes needs
+    // a comparison of its own.
+    [Fact]
+    public void CountTheClientFilesTheApiImageTakesAsServer()
+    {
+        var taken = File.ReadAllLines(Path.Combine(RepositoryLayout.Root, "docker", "app.Dockerfile.dockerignore"))
+            .Select(line => line.Trim())
+            .Where(line => line.StartsWith("!src/DM.Web.Client/", StringComparison.Ordinal))
+            .Select(line => line[1..])
+            .ToArray();
+        taken.Should().NotBeEmpty("the API image takes the tag catalogue from the client tree");
+
+        var check = Read("check-e2e-stand.sh");
+        foreach (var path in taken)
+        {
+            check.Should().Contain(path, $"{path} is built into the API image, so a change to it makes the stand stale");
+        }
+    }
+
     [Fact]
     public void PrepareTheEnvironmentBeforeAssertingIt()
     {

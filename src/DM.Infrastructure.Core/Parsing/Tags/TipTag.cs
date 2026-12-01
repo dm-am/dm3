@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using BBCodeParser;
@@ -25,14 +24,7 @@ internal sealed class TipTag : ContentTag
     private const string Text = "text";
     private const string Image = "img";
 
-    private static readonly IReadOnlyDictionary<string, ParameterKind> Declared =
-        new Dictionary<string, ParameterKind>
-        {
-            [Text] = ParameterKind.Text,
-            [Image] = ParameterKind.Text
-        };
-
-    internal TipTag() : base("tip", Declared)
+    internal TipTag() : base("tip")
     {
     }
 

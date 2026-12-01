@@ -1,3 +1,5 @@
+using BBCodeParser;
+
 namespace DM.Infrastructure.Core.Parsing;
 
 /// <summary>
@@ -9,9 +11,10 @@ public interface IBbParserProvider
     /// <summary>
     /// The parser of the tag set of the surface. A tag the surface does not allow
     /// is text; hiding markup is read everywhere, so that the filter erases it.
+    /// It renders through the filter with <see cref="BbParserExtensions"/>.
     /// </summary>
-    BbParserWrapper GetForSurface(BbSurface surface);
+    IBbParser GetForSurface(BbSurface surface);
 
     /// <summary>Return the NSFW-safe variant of the parser for the given surface.</summary>
-    BbParserWrapper GetSafeForSurface(BbSurface surface);
+    IBbParser GetSafeForSurface(BbSurface surface);
 }
