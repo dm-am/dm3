@@ -1,5 +1,12 @@
 {
   "stryker-config": {
+    "test-runner": "mtp",
+    "concurrency": 1,
+    "mutate": [
+      "!**/Migrations/**/*.cs",
+      "!**/*.Designer.cs",
+      "!**/*ModelSnapshot.cs"
+    ],
     "reporters": [
       "json",
       "html",

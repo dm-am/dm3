@@ -53,9 +53,11 @@ Workflow [mutation.yml](../.github/workflows/mutation.yml) раз в недел�
 
 | Файл | Что делает | Кто зовет | Подробнее |
 |------|-----------|-----------|-----------|
-| [mutation/changed.mjs](mutation/changed.mjs) | По базе диффа печатает для `$GITHUB_OUTPUT` измененные исходники клиента без спеков, обвязки тестов и гейтов и серверные проекты с измененным C#, у которых есть тестовый проект их имени | CI (джоба changes) | шапка файла |
+| [mutation/changed.mjs](mutation/changed.mjs) | По базе диффа печатает для `$GITHUB_OUTPUT` измененные исходники клиента без спеков, обвязки тестов и гейтов и серверные проекты с измененным C# вне сгенерированного кода миграции, у которых есть тестовый проект их имени | CI (джоба changes) | шапка файла |
+| [mutation/clientSpecs.mjs](mutation/clientSpecs.mjs) | Перечисляет спеки клиента, которые прогон Stryker пропускает: читающие файлы с диска и замеряющие время | `src/DM.Web.Client/vitest.stryker.config.mjs` | шапка файла |
 | [mutation/survivors.mjs](mutation/survivors.mjs) | Читает JSON-отчеты Stryker и Stryker.NET и печатает в Markdown выживших мутантов по файлам: счет и строку на мутанта | CI (джобы changes, client и server) | шапка файла |
-| [mutation/changed.test.mjs](mutation/changed.test.mjs) | Тест выбора файлов: что из клиента мутируется, какой серверный проект берется | CI (джоба changes) | шапка файла |
+| [mutation/changed.test.mjs](mutation/changed.test.mjs) | Тест выбора файлов: что из клиента мутируется, какой серверный проект берется, что сгенерированное не мутируется и как Stryker.NET гоняет тесты | CI (джоба changes) | шапка файла |
+| [mutation/clientSpecs.test.mjs](mutation/clientSpecs.test.mjs) | Тест пропуска спеков: замеряющие время и читающие диск пропущены, обычные остаются | CI (джоба changes) | шапка файла |
 | [mutation/survivors.test.mjs](mutation/survivors.test.mjs) | Тест итога: строки выживших, файлы без выживших, прогон без отчетов, обратная кавычка в замене | CI (джоба changes) | шапка файла |
 
 ## Управление стендом

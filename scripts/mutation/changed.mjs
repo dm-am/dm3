@@ -31,6 +31,14 @@ export const clientFiles = (paths) =>
     .map((path) => path.slice(CLIENT.length))
     .filter((path) => CLIENT_SOURCE.test(path) && !NOT_MUTATED.test(path));
 
+// The code EF generates for the one migration: InitialCreate, its Designer and
+// the model snapshot. Schema changes go into InitialCreate (DATA_STORAGE.md,
+// "Миграции"), so it changes nearly every week, and it holds no logic a test
+// could kill a mutant in: its thousands of literals timed the Persistence job
+// out on the first run. The mutate patterns of stryker-config.json leave the
+// same files out of a project that is mutated for its other changes.
+const GENERATED = /\/Migrations\/|\.Designer\.cs$|ModelSnapshot\.cs$/;
+
 /**
  * The source projects with changed C# that have a test project named after
  * them. The integration tests are named differently on purpose: each of their
@@ -39,6 +47,7 @@ export const clientFiles = (paths) =>
 export const serverProjects = (paths, testProjects) => {
   const changed = new Set(
     paths
+      .filter((path) => !GENERATED.test(path))
       .map((path) => /^src\/([^/]+)\/.+\.cs$/.exec(path)?.[1])
       .filter(Boolean),
   );
