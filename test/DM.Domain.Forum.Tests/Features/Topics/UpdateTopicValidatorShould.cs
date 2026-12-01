@@ -23,17 +23,6 @@ public class UpdateTopicValidatorShould
             Text = text
         });
 
-    /// <summary>
-    /// The validation of a change to an existing topic; a field left null is not changed.
-    /// </summary>
-    private TestValidationResult<UpdateTopic> Validate(string? title = null, string? text = null) =>
-        validator.TestValidate(new UpdateTopic
-        {
-            TopicId = Guid.NewGuid(),
-            Title = title,
-            Text = text
-        });
-
     [Fact]
     public void PassForValidInput()
     {
