@@ -60,6 +60,37 @@ public class CharacterServiceShould : CharacterServiceTestBase
         intentionManager.Received(1).ThrowIfForbidden(GameIntention.CreateCharacter, game);
     }
 
+    // An NPC is the lead's preparation, not an application, so recruitment does not gate it.
+    [Fact]
+    public async Task AuthorizeAnNpcOfTheLeadAsAnNpc()
+    {
+        var gameId = Guid.NewGuid();
+        var game = GameBuilder.Bare(gameId);
+        game.Master = new GeneralUser { UserId = currentUserId, Username = "Master" };
+        gameService.GetAsync(gameId).Returns(game);
+        repository.Create(Arg.Any<CreateCharacterEntity>()).Returns(new Character { Id = Guid.NewGuid() });
+
+        await service.CreateAsync(new CreateCharacter { GameId = gameId, Name = "Трактирщик", IsNpc = true });
+
+        intentionManager.Received(1).ThrowIfForbidden(GameIntention.CreateNpc, game);
+        intentionManager.DidNotReceive().ThrowIfForbidden(GameIntention.CreateCharacter, Arg.Any<GameDto>());
+    }
+
+    // The flag from somebody who does not lead the game is ignored, and so is the way around recruitment.
+    [Fact]
+    public async Task AuthorizeAnNpcFlagFromAPlayerAsAnApplication()
+    {
+        var gameId = Guid.NewGuid();
+        var game = GameBuilder.Bare(gameId);
+        gameService.GetAsync(gameId).Returns(game);
+        repository.Create(Arg.Any<CreateCharacterEntity>()).Returns(new Character { Id = Guid.NewGuid() });
+
+        await service.CreateAsync(new CreateCharacter { GameId = gameId, Name = "Трактирщик", IsNpc = true });
+
+        intentionManager.Received(1).ThrowIfForbidden(GameIntention.CreateCharacter, game);
+        intentionManager.DidNotReceive().ThrowIfForbidden(GameIntention.CreateNpc, Arg.Any<GameDto>());
+    }
+
     [Fact]
     public async Task CreateCharacterAndPublishEvent()
     {

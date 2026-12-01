@@ -77,11 +77,11 @@ internal class GameIntentionResolver :
                 roles.Any()) &&
                 user.MaySpeak(inOwnSpace: roles.IsOwnGame()),
 
-            // A pending player invitation bypasses closed recruitment; the blacklist closes the application.
-            GameIntention.CreateCharacter =>
-                !target.IsBlacklisted(user.UserId) &&
-                target.Status == ModuleStatus.Active &&
-                (target.Recruitment?.IsOpen == true || target.HasPendingPlayerInvitation(user.UserId)),
+            GameIntention.CreateCharacter => AdmitsAnApplication(user, target),
+            // The leads prepare NPCs before the start and in a running game, whatever its recruitment.
+            GameIntention.CreateNpc =>
+                roles.HasEditAccess() &&
+                target.Status is ModuleStatus.Draft or ModuleStatus.Active,
 
             GameIntention.InvitePlayer =>
                 roles.HasEditAccess(),
@@ -97,4 +97,10 @@ internal class GameIntentionResolver :
             _ => false
         };
     }
+
+    // A pending player invitation bypasses closed recruitment; the blacklist closes the application.
+    private static bool AdmitsAnApplication(IAuthorizationSubject user, GameDto target) =>
+        !target.IsBlacklisted(user.UserId) &&
+        target.Status == ModuleStatus.Active &&
+        (target.Recruitment?.IsOpen == true || target.HasPendingPlayerInvitation(user.UserId));
 }

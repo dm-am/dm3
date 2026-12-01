@@ -36,6 +36,59 @@ public class GameIntentionResolverShould
             .Should().BeFalse();
     }
 
+    // The leads prepare their NPCs before the start and in a running game that recruits nobody.
+    [Theory]
+    [InlineData(ModuleStatus.Draft)]
+    [InlineData(ModuleStatus.Active)]
+    public void LetTheLeadsCreateAnNpcWithoutOpenRecruitment(ModuleStatus status)
+    {
+        var masterId = Guid.NewGuid();
+        var assistantId = Guid.NewGuid();
+        var game = new GameBuilder().WithMaster(masterId).WithAssistants(assistantId).WithStatus(status).Please();
+
+        foreach (var leadId in new[] { masterId, assistantId })
+        {
+            var lead = Create.User(leadId).WithRole(UserRole.RegularUser).Please();
+            resolver.IsAllowed(lead, GameIntention.CreateNpc, game).Should().BeTrue(leadId.ToString());
+        }
+    }
+
+    [Fact]
+    public void RefuseAnNpcInAClosedGame()
+    {
+        var masterId = Guid.NewGuid();
+        var game = new GameBuilder().WithMaster(masterId).WithStatus(ModuleStatus.Closed).Please();
+        var master = Create.User(masterId).WithRole(UserRole.RegularUser).Please();
+
+        resolver.IsAllowed(master, GameIntention.CreateNpc, game).Should().BeFalse();
+    }
+
+    // An NPC belongs to the game, so only its leads make one: a player, a reader and a moderator do not.
+    [Theory]
+    [InlineData(UserRole.RegularUser)]
+    [InlineData(UserRole.SeniorModerator)]
+    public void RefuseAnNpcToSomebodyWhoDoesNotLeadTheGame(UserRole role)
+    {
+        var userId = Guid.NewGuid();
+        var game = new GameBuilder().WithPlayers(userId).WithRecruitmentOpen().Please();
+        var user = Create.User(userId).WithRole(role).Please();
+
+        resolver.IsAllowed(user, GameIntention.CreateNpc, game).Should().BeFalse();
+    }
+
+    // A player's application still needs open recruitment or an invitation, the lead's own included.
+    [Theory]
+    [InlineData(ModuleStatus.Draft)]
+    [InlineData(ModuleStatus.Active)]
+    public void KeepTheApplicationBehindRecruitment(ModuleStatus status)
+    {
+        var masterId = Guid.NewGuid();
+        var game = new GameBuilder().WithMaster(masterId).WithStatus(status).Please();
+        var master = Create.User(masterId).WithRole(UserRole.RegularUser).Please();
+
+        resolver.IsAllowed(master, GameIntention.CreateCharacter, game).Should().BeFalse();
+    }
+
     // A premoderation verdict is a rank and nothing else: the mentor and everybody above one in
     // moderation, whatever their relationship to the game.
     [Theory]
