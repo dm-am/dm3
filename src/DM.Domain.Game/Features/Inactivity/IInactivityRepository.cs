@@ -13,16 +13,20 @@ namespace DM.Domain.Game.Features.Inactivity;
 public interface IInactivityRepository
 {
     /// <summary>
-    /// <paramref name="inactivityThreshold"/> counts from the last post, or from the activation without posts
+    /// <paramref name="inactivityMonths"/> are calendar months counted forward from the last post, or from the
+    /// activation without posts, with a day the shorter month lacks clamped to its last day
     /// </summary>
     Task<IEnumerable<Guid>> GetInactiveGamesToWarn(
-        TimeSpan inactivityThreshold, DateTimeOffset now, CancellationToken ct = default);
+        int inactivityMonths, DateTimeOffset now, CancellationToken ct = default);
 
     Task<IEnumerable<Guid>> GetWarnedGamesToFreeze(
         TimeSpan warningGracePeriod, DateTimeOffset now, CancellationToken ct = default);
 
+    /// <summary>
+    /// <paramref name="frozenMonths"/> are calendar months counted forward from the freeze, clamped the same way
+    /// </summary>
     Task<IEnumerable<Guid>> GetFrozenGamesToWarn(
-        TimeSpan frozenThreshold, DateTimeOffset now, CancellationToken ct = default);
+        int frozenMonths, DateTimeOffset now, CancellationToken ct = default);
 
     Task<IEnumerable<Guid>> GetWarnedFrozenGamesToClose(
         TimeSpan warningGracePeriod, DateTimeOffset now, CancellationToken ct = default);
@@ -32,7 +36,7 @@ public interface IInactivityRepository
     /// </summary>
     /// <returns>False when the game had spoken or been warned already and nothing was written</returns>
     Task<bool> SetInactivityWarning(
-        Guid gameId, TimeSpan inactivityThreshold, DateTimeOffset now, CancellationToken ct = default);
+        Guid gameId, int inactivityMonths, DateTimeOffset now, CancellationToken ct = default);
 
     /// <summary>
     /// For a game still active, warned and silent since the warning

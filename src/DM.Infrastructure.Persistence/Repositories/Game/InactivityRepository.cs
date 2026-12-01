@@ -23,12 +23,16 @@ internal class InactivityRepository : IInactivityRepository
 
     // Each condition is read by the selection and repeated by its write, so a game that
     // posted or restarted in between is left alone. Removed games are out by the global filter.
+    //
+    // Calendar months are added to the stored moment in SQL (+ make_interval(months => n)), which
+    // clamps a day the later month lacks to its last day as AddMonths does: a game silent since
+    // 31 January is due on 28 February. Measuring back from now instead would push it into March.
 
-    private static Expression<Func<DbGame, bool>> SilentAndUnwarned(DateTimeOffset threshold) => g =>
+    private static Expression<Func<DbGame, bool>> SilentAndUnwarned(int months, DateTimeOffset now) => g =>
         g.Status == ModuleStatus.Active &&
         g.InactivityWarningUtc == null &&
-        ((g.LastPostCreatedUtc == null && g.ActivatedUtc < threshold) ||
-         (g.LastPostCreatedUtc != null && g.LastPostCreatedUtc < threshold));
+        ((g.LastPostCreatedUtc == null && g.ActivatedUtc != null && g.ActivatedUtc.Value.AddMonths(months) < now) ||
+         (g.LastPostCreatedUtc != null && g.LastPostCreatedUtc.Value.AddMonths(months) < now));
 
     private static readonly Expression<Func<DbGame, bool>> WarnedAndSilent = g =>
         g.Status == ModuleStatus.Active &&
@@ -43,12 +47,10 @@ internal class InactivityRepository : IInactivityRepository
 
     /// <inheritdoc />
     public async Task<IEnumerable<Guid>> GetInactiveGamesToWarn(
-        TimeSpan inactivityThreshold, DateTimeOffset now, CancellationToken ct = default)
+        int inactivityMonths, DateTimeOffset now, CancellationToken ct = default)
     {
-        var threshold = now - inactivityThreshold;
-
         return await _dbContext.Games
-            .Where(SilentAndUnwarned(threshold))
+            .Where(SilentAndUnwarned(inactivityMonths, now))
             .Select(g => g.GameId)
             .ToListAsync(ct);
     }
@@ -68,13 +70,11 @@ internal class InactivityRepository : IInactivityRepository
 
     /// <inheritdoc />
     public async Task<IEnumerable<Guid>> GetFrozenGamesToWarn(
-        TimeSpan frozenThreshold, DateTimeOffset now, CancellationToken ct = default)
+        int frozenMonths, DateTimeOffset now, CancellationToken ct = default)
     {
-        var threshold = now - frozenThreshold;
-
         return await _dbContext.Games
             .Where(FrozenUnwarned)
-            .Where(g => g.ClosedUtc != null && g.ClosedUtc < threshold)
+            .Where(g => g.ClosedUtc != null && g.ClosedUtc.Value.AddMonths(frozenMonths) < now)
             .Select(g => g.GameId)
             .ToListAsync(ct);
     }
@@ -101,16 +101,14 @@ internal class InactivityRepository : IInactivityRepository
     /// The row count is what tells the caller whether that happened.
     /// </remarks>
     public async Task<bool> SetInactivityWarning(
-        Guid gameId, TimeSpan inactivityThreshold, DateTimeOffset now, CancellationToken ct = default)
+        Guid gameId, int inactivityMonths, DateTimeOffset now, CancellationToken ct = default)
     {
-        // The silence itself, measured back from the same moment the selection used:
+        // The silence itself, measured against the same moment the selection used:
         // a post landing between the two clears the stamp, so "still unwarned" alone
         // would warn a game that had just spoken.
-        var threshold = now - inactivityThreshold;
-
         var written = await _dbContext.Games
             .Where(g => g.GameId == gameId)
-            .Where(SilentAndUnwarned(threshold))
+            .Where(SilentAndUnwarned(inactivityMonths, now))
             .ExecuteUpdateAsync(g => g
                 .SetProperty(x => x.InactivityWarningUtc, now), ct);
 

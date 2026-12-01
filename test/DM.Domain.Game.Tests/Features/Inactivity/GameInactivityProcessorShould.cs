@@ -77,7 +77,7 @@ public class GameInactivityProcessorShould : UnitTestBase
                 return new Comment { Id = Guid.NewGuid() };
             });
         inactivityRepository
-            .SetInactivityWarning(Arg.Any<Guid>(), Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .SetInactivityWarning(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(ci => RecordStamped(inactivityWarnings, ci, at: 2));
         inactivityRepository
             .SetClosureWarning(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
@@ -123,31 +123,43 @@ public class GameInactivityProcessorShould : UnitTestBase
         return true;
     }
 
+    // The month is a calendar one, counted by the repository from the stored moment, so the processor
+    // hands over the number of months and the selection and its write measure the same silence.
     [Fact]
-    public async Task AskForGamesSilentForAMonthToWarn()
+    public async Task AskForGamesSilentForOneCalendarMonthToWarn()
     {
-        var thresholds = new List<TimeSpan>();
-        inactivityRepository.GetInactiveGamesToWarn(
-                Arg.Do<TimeSpan>(thresholds.Add), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<Guid>());
+        var months = new List<int>();
+        inactivityRepository.GetInactiveGamesToWarn(Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                months.Add(ci.ArgAt<int>(0));
+                return new[] { Guid.NewGuid() };
+            });
+        inactivityRepository
+            .SetInactivityWarning(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(ci =>
+            {
+                months.Add(ci.ArgAt<int>(1));
+                return true;
+            });
 
         await processor.WarnInactiveGamesAsync(CancellationToken.None);
 
-        thresholds.Should().Equal(TimeSpan.FromDays(30));
+        months.Should().Equal(1, 1);
     }
 
     [Fact]
     public async Task TouchNothingWhenNoGameIsDueAWarning()
     {
         inactivityRepository.GetInactiveGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Guid>());
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Guid>());
 
         await processor.WarnInactiveGamesAsync(CancellationToken.None);
 
         // The absence of collaborator calls IS the behaviour here, so it is
         // asserted whole rather than one DidNotReceive at a time.
         await inactivityRepository.Received(1).GetInactiveGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
         inactivityRepository.ShouldHaveReceivedNothingElse(
             nameof(IInactivityRepository.GetInactiveGamesToWarn));
         commentRepository.ShouldHaveReceivedNoCalls();
@@ -161,7 +173,7 @@ public class GameInactivityProcessorShould : UnitTestBase
         var gameId1 = Guid.NewGuid();
         var gameId2 = Guid.NewGuid();
         inactivityRepository.GetInactiveGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { gameId1, gameId2 });
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { gameId1, gameId2 });
 
         await processor.WarnInactiveGamesAsync(CancellationToken.None);
 
@@ -192,7 +204,7 @@ public class GameInactivityProcessorShould : UnitTestBase
         var later = now.AddSeconds(5);
         dateTimeProvider.Now.Returns(now, later);
         inactivityRepository.GetInactiveGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(new[] { Guid.NewGuid() });
 
         await processor.WarnInactiveGamesAsync(CancellationToken.None);
@@ -205,7 +217,7 @@ public class GameInactivityProcessorShould : UnitTestBase
     {
         var gameId = Guid.NewGuid();
         inactivityRepository.GetInactiveGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { gameId });
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { gameId });
         commentRepository.Create(Arg.Any<CreateGameCommentEntity>()).ThrowsAsync(new Exception("DB error"));
 
         await processor.WarnInactiveGamesAsync(CancellationToken.None);
@@ -223,7 +235,7 @@ public class GameInactivityProcessorShould : UnitTestBase
         var failingGameId = Guid.NewGuid();
         var healthyGameId = Guid.NewGuid();
         inactivityRepository.GetInactiveGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { failingGameId, healthyGameId });
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { failingGameId, healthyGameId });
         commentRepository.Create(Arg.Is<CreateGameCommentEntity>(c => c.GameId == failingGameId))
             .ThrowsAsync(new Exception("DB error"));
 
@@ -240,12 +252,12 @@ public class GameInactivityProcessorShould : UnitTestBase
         var takenGameId = Guid.NewGuid();
         var healthyGameId = Guid.NewGuid();
         inactivityRepository.GetInactiveGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(new[] { takenGameId, healthyGameId });
         // The batch is read once and worked through game by game: this game stopped
         // being an unwarned active one in between, so its stamp writes no row.
         inactivityRepository
-            .SetInactivityWarning(takenGameId, Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .SetInactivityWarning(takenGameId, Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
         await processor.WarnInactiveGamesAsync(CancellationToken.None);
@@ -343,28 +355,28 @@ public class GameInactivityProcessorShould : UnitTestBase
     }
 
     [Fact]
-    public async Task AskForGamesFrozenForThreeMonthsToWarn()
+    public async Task AskForGamesFrozenForThreeCalendarMonthsToWarn()
     {
-        var thresholds = new List<TimeSpan>();
+        var months = new List<int>();
         inactivityRepository.GetFrozenGamesToWarn(
-                Arg.Do<TimeSpan>(thresholds.Add), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                Arg.Do<int>(months.Add), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<Guid>());
 
         await processor.WarnFrozenGamesAsync(CancellationToken.None);
 
-        thresholds.Should().Equal(TimeSpan.FromDays(90));
+        months.Should().Equal(3);
     }
 
     [Fact]
     public async Task TouchNothingWhenNoGameIsDueAClosureWarning()
     {
         inactivityRepository.GetFrozenGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Guid>());
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Guid>());
 
         await processor.WarnFrozenGamesAsync(CancellationToken.None);
 
         await inactivityRepository.Received(1).GetFrozenGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
         inactivityRepository.ShouldHaveReceivedNothingElse(
             nameof(IInactivityRepository.GetFrozenGamesToWarn));
         commentRepository.ShouldHaveReceivedNoCalls();
@@ -378,7 +390,7 @@ public class GameInactivityProcessorShould : UnitTestBase
         var gameId1 = Guid.NewGuid();
         var gameId2 = Guid.NewGuid();
         inactivityRepository.GetFrozenGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { gameId1, gameId2 });
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { gameId1, gameId2 });
 
         await processor.WarnFrozenGamesAsync(CancellationToken.None);
 
@@ -409,7 +421,7 @@ public class GameInactivityProcessorShould : UnitTestBase
         var failingGameId = Guid.NewGuid();
         var healthyGameId = Guid.NewGuid();
         inactivityRepository.GetFrozenGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { failingGameId, healthyGameId });
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new[] { failingGameId, healthyGameId });
         commentRepository.Create(Arg.Is<CreateGameCommentEntity>(c => c.GameId == failingGameId))
             .ThrowsAsync(new Exception("DB error"));
 
@@ -426,7 +438,7 @@ public class GameInactivityProcessorShould : UnitTestBase
         var takenGameId = Guid.NewGuid();
         var healthyGameId = Guid.NewGuid();
         inactivityRepository.GetFrozenGamesToWarn(
-                Arg.Any<TimeSpan>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+                Arg.Any<int>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(new[] { takenGameId, healthyGameId });
         // Restarted by the master, or warned by a second instance, since the
         // selection: the stamp wrote no row.
