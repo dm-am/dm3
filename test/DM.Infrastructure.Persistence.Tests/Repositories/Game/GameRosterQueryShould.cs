@@ -1,9 +1,11 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using DM.Domain.Core.Abstractions;
 using DM.Domain.Core.Enums;
 using DM.Infrastructure.Persistence.Repositories.Game;
 using AwesomeAssertions;
+using NSubstitute;
 using Xunit;
 using DbCharacter = DM.Infrastructure.Persistence.Entities.Game.Characters.Character;
 using DbGame = DM.Infrastructure.Persistence.Entities.Game.Game;
@@ -91,7 +93,7 @@ public class GameRosterQueryShould
     {
         using var context = Seeded();
 
-        var users = (await new GameInvitationRepository(context).GetUsers(GameId)).ToArray();
+        var users = (await new GameInvitationRepository(context, Substitute.For<IDateTimeProvider>()).GetUsers(GameId)).ToArray();
 
         users.Where(u => u.Role == GameRole.Reader)
             .Should().ContainSingle().Which.User.UserId.Should().Be(ReaderId,
@@ -103,7 +105,7 @@ public class GameRosterQueryShould
     {
         using var context = Seeded();
 
-        var users = (await new GameInvitationRepository(context).GetUsers(GameId)).ToArray();
+        var users = (await new GameInvitationRepository(context, Substitute.For<IDateTimeProvider>()).GetUsers(GameId)).ToArray();
 
         users.Where(u => u.User.UserId == PlayerId && u.Role == GameRole.Player)
             .Select(u => u.CharacterName)
@@ -116,7 +118,7 @@ public class GameRosterQueryShould
     {
         using var context = Seeded();
 
-        var users = (await new GameInvitationRepository(context).GetUsers(GameId)).ToArray();
+        var users = (await new GameInvitationRepository(context, Substitute.For<IDateTimeProvider>()).GetUsers(GameId)).ToArray();
         var his = users.Where(u => u.User.UserId == AssistantId).ToArray();
 
         his.Select(u => u.Role).Should().BeEquivalentTo(

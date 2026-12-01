@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using DM.Domain.Core.Configuration;
 using DM.Domain.Core.Dto;
 using DM.Domain.Core.Enums;
 using DM.Domain.Game.Features.Games;
@@ -127,10 +128,13 @@ internal partial class GameRepository
         HashSet<Guid> gameIds,
         CancellationToken ct)
     {
-        // Invitation tokens in one query, projected for the reason the players are.
+        // Invitation tokens in one query, projected for the reason the players are. An expired
+        // invitation is still stored for a while and pends nothing.
+        var pendingSince = InvitationPolicy.PendingSince(_dateTimeProvider.Now);
         var tokens = await _dbContext.Tokens
             .AsNoTracking()
             .Where(t => !t.IsRemoved &&
+                        t.CreatedUtc >= pendingSince &&
                         t.EntityId.HasValue &&
                         gameIds.Contains(t.EntityId.Value) &&
                         (t.Type == TokenType.GameAssistantInvitation ||

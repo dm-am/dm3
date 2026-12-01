@@ -41,7 +41,7 @@ internal partial class BlogRepository : IBlogRepository
             .TagWith("DM.Blog.ListByUser")
             .Where(b => !b.IsRemoved && b.AuthorId == ownerId)
             .OrderByDescending(b => b.ActivatedUtc ?? b.CreatedUtc)
-            .ProjectToBlog()
+            .ProjectToBlog(_dateTimeProvider.Now)
             .AsSplitQuery()
             .ToListAsync(ct);
 
@@ -70,7 +70,7 @@ internal partial class BlogRepository : IBlogRepository
     private async Task<BlogDto?> ReadOne(IQueryable<DbBlog> blogs, Guid viewerId, CancellationToken ct)
     {
         var blog = await blogs
-            .ProjectToBlog()
+            .ProjectToBlog(_dateTimeProvider.Now)
             .AsSplitQuery()
             .FirstOrDefaultAsync(ct);
 
@@ -99,7 +99,7 @@ internal partial class BlogRepository : IBlogRepository
             .ThenBy(b => b.Title)
             .ThenBy(b => b.BlogId)
             .Take(count)
-            .ProjectToBlog()
+            .ProjectToBlog(_dateTimeProvider.Now)
             .AsSplitQuery()
             .ToListAsync(ct);
 
@@ -119,7 +119,7 @@ internal partial class BlogRepository : IBlogRepository
             .TagWith("DM.Blog.GetByIds")
             .Where(b => !b.IsRemoved && blogIdList.Contains(b.BlogId))
             .OrderByDescending(b => b.ActivatedUtc ?? b.CreatedUtc)
-            .ProjectToBlog()
+            .ProjectToBlog(_dateTimeProvider.Now)
             .AsSplitQuery()
             .ToListAsync(ct);
 
@@ -141,7 +141,7 @@ internal partial class BlogRepository : IBlogRepository
             .Where(b => !b.IsRemoved &&
                 (b.AuthorId == userId || b.MentorId == userId || assistantBlogIds.Contains(b.BlogId)))
             .OrderByDescending(b => b.ActivatedUtc ?? b.CreatedUtc)
-            .ProjectToBlog()
+            .ProjectToBlog(_dateTimeProvider.Now)
             .AsSplitQuery()
             .ToListAsync(ct);
 

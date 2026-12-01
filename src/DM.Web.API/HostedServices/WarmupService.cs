@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using DM.Domain.Core.Abstractions;
 using DM.Domain.Core.Enums;
 using DM.Infrastructure.Persistence;
 using DM.Infrastructure.Persistence.RelationalStorage;
@@ -71,7 +72,8 @@ internal class WarmupService : IHostedService
         // The storage filters the repository applies, so the warmed query is the one served.
         var dummyUserId = Guid.Empty;
         await db.Games
-            .Where(GameAccessibilityFilters.GameAvailable(dummyUserId))
+            .Where(GameAccessibilityFilters.GameAvailable(
+                dummyUserId, scope.ServiceProvider.GetRequiredService<IDateTimeProvider>().Now))
             .Where(GameParticipationFilters.Participating(db, dummyUserId))
             .ProjectToGame()
             .Take(1)

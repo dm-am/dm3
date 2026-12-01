@@ -140,7 +140,7 @@ internal partial class GameRepository
     private IQueryable<DbGame> ApplyFilters(
         IQueryable<DbGame> games, GamesQuery query, Guid userId, AskedAccounts asked)
     {
-        games = WhereVisible(games, query, userId);
+        games = WhereVisible(games, query, userId, _dateTimeProvider.Now);
         games = WhereSearched(games, query);
         games = WhereStatuses(games, query);
         games = WhereTags(games, query);
@@ -153,7 +153,8 @@ internal partial class GameRepository
         return games;
     }
 
-    private static IQueryable<DbGame> WhereVisible(IQueryable<DbGame> games, GamesQuery query, Guid userId)
+    private static IQueryable<DbGame> WhereVisible(
+        IQueryable<DbGame> games, GamesQuery query, Guid userId, DateTimeOffset now)
     {
         // Premoderation filter (service-gated, Mentor+ only): the moderation
         // worklist must show ALL games in the requested premoderation states,
@@ -166,7 +167,7 @@ internal partial class GameRepository
         }
         else
         {
-            games = games.Where(GameAccessibilityFilters.GameAvailable(userId));
+            games = games.Where(GameAccessibilityFilters.GameAvailable(userId, now));
         }
 
         return games;
