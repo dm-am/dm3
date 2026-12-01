@@ -7,7 +7,7 @@ namespace DM.Domain.Blog.Features.Blogs;
 /// <inheritdoc />
 internal class CreateBlogValidator : AbstractValidator<CreateBlog>
 {
-    public CreateBlogValidator()
+    public CreateBlogValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(x => x.Title)
             .NotEmpty().WithMessage(ValidationError.Empty)
@@ -19,7 +19,7 @@ internal class CreateBlogValidator : AbstractValidator<CreateBlog>
         // The blog description renders on the Comment surface, which does not
         // declare [private]: the tag is not markup there and hides nothing.
         RuleFor(x => x.Description)
-            .Must(description => !PrivateBlockMarkup.ContainsPrivateMarkup(description))
-            .WithMessage(x => PrivateBlockMarkup.DescribeSurfaceRefusal(x.Description));
+            .Must(description => hidingMarkup.SurfaceRefusal(description) is null)
+            .WithMessage(x => hidingMarkup.SurfaceRefusal(x.Description)!);
     }
 }

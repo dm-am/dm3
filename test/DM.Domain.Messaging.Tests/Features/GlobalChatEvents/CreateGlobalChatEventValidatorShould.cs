@@ -2,6 +2,7 @@ using System;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Core.Abstractions;
 using DM.Domain.Messaging.Features.GlobalChatEvents;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using NSubstitute;
 using Xunit;
@@ -17,7 +18,7 @@ public class CreateGlobalChatEventValidatorShould
     {
         var dateTimeProvider = Substitute.For<IDateTimeProvider>();
         dateTimeProvider.Now.Returns(now);
-        validator = new CreateGlobalChatEventValidator(dateTimeProvider);
+        validator = new CreateGlobalChatEventValidator(dateTimeProvider, MarkupChecks.HidingMarkup);
     }
 
     private CreateGlobalChatEvent ValidEvent(Action<CreateGlobalChatEvent>? change = null)

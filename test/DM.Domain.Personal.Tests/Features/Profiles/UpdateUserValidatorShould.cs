@@ -4,6 +4,7 @@ using DM.Domain.Core.Exceptions;
 using DM.Domain.Core.Identity;
 using DM.Domain.Core.Users;
 using DM.Domain.Personal.Features.Profiles;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -11,7 +12,7 @@ namespace DM.Domain.Personal.Tests.Features.Profiles;
 
 public class UpdateUserValidatorShould
 {
-    private readonly UpdateUserValidator validator = new();
+    private readonly UpdateUserValidator validator = new(MarkupChecks.HidingMarkup);
 
     private static UserSettings ValidSettings() => new() { PageSize = 10 };
 

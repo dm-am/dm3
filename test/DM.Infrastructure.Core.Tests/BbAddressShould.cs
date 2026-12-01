@@ -104,6 +104,25 @@ public class BbAddressShould
         Comment("[img]\n  https://example.com/a.png\n[/img]").Should().Contain("<img src=\"https://example.com/a.png\"");
     }
 
+    /// <summary>
+    /// A host in punycode is an address like any other: the image and the link
+    /// render with it exactly as typed, the "--" of the label is no dash, and
+    /// the host is not turned into its Unicode spelling.
+    /// </summary>
+    [Theory]
+    [InlineData("https://xn--80ak6aa92e.xn--p1ai/a.png")]
+    [InlineData("http://xn--d1acpjx3f.xn--p1ai/")]
+    public void KeepAPunycodeAddressAsTyped(string url)
+    {
+        Comment($"[img]{url}[/img]").Should().Contain($"<img src=\"{url}\"");
+        Comment($"[link]{url}[/link]").Should().Contain($"<a href=\"{url}\"");
+
+        var wrapper = _parserProvider.GetForSurface(BbSurface.Comment);
+        wrapper.RenderText($"[img]{url}[/img] [link]{url}[/link]",
+                RenderContext.ForPlainText() with { Surface = BbSurface.Comment })
+            .Should().Be($"{url} {url}");
+    }
+
     [Theory]
     [InlineData("http://[2001:db8::1]/x.png")]
     [InlineData("https://example.com/x.png?filter[name]=a")]

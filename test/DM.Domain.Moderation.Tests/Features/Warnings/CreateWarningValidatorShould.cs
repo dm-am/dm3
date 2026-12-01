@@ -1,6 +1,7 @@
 using DM.Domain.Core.Content;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Moderation.Features.Warnings;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -8,7 +9,7 @@ namespace DM.Domain.Moderation.Tests.Features.Warnings;
 
 public class CreateWarningValidatorShould
 {
-    private readonly CreateWarningValidator validator = new();
+    private readonly CreateWarningValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public void PassForValidInput()

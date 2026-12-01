@@ -12,11 +12,11 @@ internal static class CommentTextRules
     /// would be published around the line it was meant to hide.
     /// </remarks>
     public static IRuleBuilderOptions<T, string> CommentText<T>(
-        this IRuleBuilder<T, string> rule, IBbCodeNestingLimit nestingLimit) =>
+        this IRuleBuilder<T, string> rule, IBbCodeNestingLimit nestingLimit, IHidingMarkupCheck hidingMarkup) =>
         rule
             .NotEmpty().WithMessage(ValidationError.Empty)
             .MaximumLength(BodyTextLimits.MaxLength).WithMessage(ValidationError.Long)
             .Must(nestingLimit.IsWithinLimit).WithMessage(ValidationError.Invalid)
-            .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
-            .WithMessage((_, text) => PrivateBlockMarkup.DescribeSurfaceRefusal(text));
+            .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
+            .WithMessage((_, text) => hidingMarkup.SurfaceRefusal(text)!);
 }

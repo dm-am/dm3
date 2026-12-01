@@ -5,7 +5,7 @@ namespace DM.Domain.Game.Features.GameReviews;
 
 internal class CreateGameReviewValidator : AbstractValidator<CreateGameReview>
 {
-    public CreateGameReviewValidator()
+    public CreateGameReviewValidator(IHidingMarkupCheck hidingMarkup)
     {
         RuleFor(x => x.GameId)
             .NotEmpty()
@@ -20,7 +20,7 @@ internal class CreateGameReviewValidator : AbstractValidator<CreateGameReview>
         // A review renders on the Comment surface, which does not declare
         // [private]: the tag is not markup there and hides nothing.
         RuleFor(x => x.Text)
-            .Must(text => !PrivateBlockMarkup.ContainsPrivateMarkup(text))
-            .WithMessage(x => PrivateBlockMarkup.DescribeSurfaceRefusal(x.Text));
+            .Must(text => hidingMarkup.SurfaceRefusal(text) is null)
+            .WithMessage(x => hidingMarkup.SurfaceRefusal(x.Text)!);
     }
 }

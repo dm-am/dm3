@@ -1,6 +1,7 @@
 using System;
 using DM.Domain.Blog.Features.Publications;
 using DM.Domain.Core.Exceptions;
+using DM.Testing.Markup;
 using FluentValidation.TestHelper;
 using Xunit;
 
@@ -8,7 +9,7 @@ namespace DM.Domain.Blog.Tests.Features.Publications;
 
 public class CreatePublicationValidatorShould
 {
-    private readonly CreatePublicationValidator validator = new();
+    private readonly CreatePublicationValidator validator = new(MarkupChecks.HidingMarkup);
 
     [Fact]
     public void PassForValidInput()
