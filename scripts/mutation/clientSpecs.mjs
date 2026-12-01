@@ -21,6 +21,11 @@ const RULES = [
   // ratio). A file whose other tests are left out with it loses them for the
   // run; the cost is checked on every ordinary run all the same.
   /\bperformance\.now\(/,
+  // Sets the time zone: under Stryker's vitest runner an assignment to
+  // process.env.TZ inside the run does not reach the zone the dates use (the
+  // worker fixes it once), so the spec reads the machine's clock and fails the
+  // initial run (ChatPreview.spec.ts did). The ordinary run keeps the spec.
+  /process\.env\.TZ\s*=(?!=)/,
 ];
 
 /**

@@ -1,5 +1,6 @@
 // Which client specs the Stryker run leaves out: the ones that read files from
-// disk and the ones that time the code, read from the specs of the tree.
+// disk, the ones that time the code and the ones that set the time zone, read
+// from the specs of the tree.
 // Run: node --test scripts/mutation/clientSpecs.test.mjs
 
 import assert from "node:assert/strict";
@@ -14,6 +15,16 @@ test("specs that time the code are left out", () => {
   for (const spec of [
     "shared/lib/bbcode/bbcodeCost.spec.ts",
     "shared/lib/bbcode/bbcodeProperties.spec.ts",
+  ]) {
+    assert.ok(leftOut.includes(spec), spec);
+  }
+});
+
+test("specs that set the time zone are left out", () => {
+  for (const spec of [
+    "pages/messenger/ChatPreview.spec.ts",
+    "pages/global-chat/ChatEventsPanelTime.spec.ts",
+    "shared/lib/utils/datetime.spec.ts",
   ]) {
     assert.ok(leftOut.includes(spec), spec);
   }
