@@ -6,7 +6,15 @@
 // the note under it is read before anything is written and moderation is not
 // sent what it cannot help with. The pages are mounted, not the form alone:
 // a page that grew a second copy of the form must fail.
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { BBCodeEditor } from "@/shared/ui/BBCodeEditor";
 import { composerDraftKey } from "@/shared/lib/utils/draftKey";
@@ -137,6 +145,12 @@ describe("support and complaint", () => {
     const wrapper = await openOn(SupportPage, "Bug");
     await wrapper.find("#contact").setValue("reader@example.com");
     await write(wrapper, "Что случилось");
+    // Only the timeout of the wait: the clock is the fixtures' own, and
+    // flushPromises runs on setImmediate.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     passTime(2500);
 
     await wrapper.find("form").trigger("submit");
@@ -145,12 +159,14 @@ describe("support and complaint", () => {
     expect(createTicket).not.toHaveBeenCalled();
     expect(wrapper.text()).not.toContain("Подождите");
 
-    await vi.waitFor(() => expect(createTicket).toHaveBeenCalledTimes(1), {
-      timeout: 2000,
-    });
-    expect(createTicket.mock.calls[0][0].fillTimeMs).toBeGreaterThanOrEqual(
-      3000,
-    );
+    passTime(499);
+    await flushPromises();
+    expect(createTicket).not.toHaveBeenCalled();
+
+    passTime(1);
+    await flushPromises();
+    expect(createTicket).toHaveBeenCalledTimes(1);
+    expect(createTicket.mock.calls[0][0].fillTimeMs).toBe(3000);
   });
 
   it("takes the text in the site's markup editor and sends it as written", async () => {

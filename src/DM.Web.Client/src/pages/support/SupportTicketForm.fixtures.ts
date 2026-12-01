@@ -41,22 +41,26 @@ export const signIn = (username = "Reader") =>
 
 export type Page = typeof SupportPage;
 
-// The clock runs on, only ahead of the real one by what a spec says has passed:
-// a guest form waits out its least fill time on a real timer (useBotTrap).
+// The clock stands still from the opening of the page and moves only by what a
+// spec says has passed: a guest form waits out its least fill time (useBotTrap),
+// and real time on a loaded runner is no measure of it.
 const realNow = Date.now.bind(Date);
+let openedAt = 0;
 let ahead = 0;
 
-/** As if the reader had spent this long over the form. */
+/** As if the reader had spent this long over the form; a faked timer due by then fires. */
 export const passTime = (ms: number) => {
   ahead += ms;
+  if (vi.isFakeTimers()) vi.advanceTimersByTime(ms);
 };
 
 /** A page opened at its address, on a reason as a link that knows it opens it. */
 export const openOn = async (Page: Page, subtype?: string) => {
   const own = Page === ComplaintPage ? "/complaint" : "/support";
   const address = subtype ? `${own}?subtype=${subtype}` : own;
+  openedAt = realNow();
   ahead = 0;
-  vi.spyOn(Date, "now").mockImplementation(() => realNow() + ahead);
+  vi.spyOn(Date, "now").mockImplementation(() => openedAt + ahead);
   // Windows draw in place, where the page text is read.
   return (await mountPage(Page, address, { routes, stubs: { Teleport: true } }))
     .wrapper;
