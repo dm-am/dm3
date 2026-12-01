@@ -6,7 +6,7 @@
 
 ## Как читать колонку "Кто зовет"
 
-- CI: джоба workflow [dotnet.yml](../.github/workflows/dotnet.yml), [security.yml](../.github/workflows/security.yml) или [quality-score.yml](../.github/workflows/quality-score.yml), названа по имени джобы.
+- CI: джоба workflow [dotnet.yml](../.github/workflows/dotnet.yml), [security.yml](../.github/workflows/security.yml), [quality-score.yml](../.github/workflows/quality-score.yml) или [mutation.yml](../.github/workflows/mutation.yml), названа по имени джобы.
 - `gates.sh` и хук `pre-push`: те же гейты, что в CI, на машине разработчика ([TESTING.md](../docs/guides/TESTING.md#хук-перед-пушем)). Часть шагов идет только с `DM_GATES_FULL=1`.
 - `dm.ps1` и `dm.sh`: управляющие скрипты локального стенда ([LOCAL_SETUP.md](../docs/guides/LOCAL_SETUP.md#команды)).
 - compose: docker compose запускает файл или монтирует его в контейнер.
@@ -46,6 +46,17 @@
 | [deployment/promote-images.sh](deployment/promote-images.sh) | Двигает имена образов (dev на dev, latest и main на main) на дайджесты прогона, когда у каждого из четырех образов есть аттестация этого прогона | CI (джоба promote-images), `deployment/check-attestation.sh` | шапка файла |
 | [release/release.sh](release/release.sh) | Команда выпуска: сверяет прогон коммита на dev, аттестации и метки четырех образов, пишет, подписывает и пушит один тег релиза. Сервер не ждет | человек | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#выпуск-релиза), шапка файла |
 | [release/check-release.sh](release/check-release.sh) | Гонит команду выпуска против заглушек gh и docker, временного origin и сгенерированного ключа: каждый отказ и один тег, который проверяется. Без docker и сети | CI (джоба compose-topology), `gates.sh`, `pre-push` с `DM_GATES_FULL=1` | шапка файла |
+
+## Мутационное тестирование
+
+Workflow [mutation.yml](../.github/workflows/mutation.yml) раз в неделю и по запуску вручную гоняет Stryker по клиенту и Stryker.NET по серверу на файлах, измененных с прошлого успешного прогона, и пишет выживших мутантов в итог прогона ([TESTING.md](../docs/guides/TESTING.md#мутационное-тестирование)).
+
+| Файл | Что делает | Кто зовет | Подробнее |
+|------|-----------|-----------|-----------|
+| [mutation/changed.mjs](mutation/changed.mjs) | По базе диффа печатает для `$GITHUB_OUTPUT` измененные исходники клиента без спеков, обвязки тестов и гейтов и серверные проекты с измененным C#, у которых есть тестовый проект их имени | CI (джоба changes) | шапка файла |
+| [mutation/survivors.mjs](mutation/survivors.mjs) | Читает JSON-отчеты Stryker и Stryker.NET и печатает в Markdown выживших мутантов по файлам: счет и строку на мутанта | CI (джобы changes, client и server) | шапка файла |
+| [mutation/changed.test.mjs](mutation/changed.test.mjs) | Тест выбора файлов: что из клиента мутируется, какой серверный проект берется | CI (джоба changes) | шапка файла |
+| [mutation/survivors.test.mjs](mutation/survivors.test.mjs) | Тест итога: строки выживших, файлы без выживших, прогон без отчетов, обратная кавычка в замене | CI (джоба changes) | шапка файла |
 
 ## Управление стендом
 
