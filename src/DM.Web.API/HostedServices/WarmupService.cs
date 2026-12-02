@@ -76,6 +76,7 @@ internal class WarmupService : IHostedService
                 dummyUserId, scope.ServiceProvider.GetRequiredService<IDateTimeProvider>().Now))
             .Where(GameParticipationFilters.Participating(db, dummyUserId))
             .ProjectToGame()
+            .AsSplitQuery()
             .Take(1)
             .ToListAsync(ct);
     }
