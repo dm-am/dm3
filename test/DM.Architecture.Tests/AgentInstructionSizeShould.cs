@@ -40,8 +40,8 @@ public class AgentInstructionSizeShould
     [
         new(".claude/CLAUDE.md", 3826),
         new(".claude/agents/branch-worker.md", 381),
-        new(".claude/agents/code-reviewer.md", 3800),
-        new(".claude/agents/debugger.md", 1707),
+        new(".claude/agents/code-reviewer.md", 3772),
+        new(".claude/agents/debugger.md", 1696),
         new(".claude/agents/frontend-developer.md", 2683),
         new(".claude/skills/architecture-review/SKILL.md", 4615),
         new(".claude/skills/architecture/SKILL.md", 5594),

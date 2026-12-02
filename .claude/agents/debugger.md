@@ -42,8 +42,8 @@ project where it takes one.
 
 Find files with Glob and Grep, settings by
 [CONFIGURATION.md](../../docs/references/CONFIGURATION.md). Schema not applied: the one-shot `dm-migration` container migrates before the
-API starts, read its log. Never `migrations add`: the project has exactly one
-migration and schema changes go into it (see CLAUDE.md).
+API starts, read its log. Schema changes follow
+[DATA_STORAGE.md](../../docs/conventions/DATA_STORAGE.md#миграции).
 
 ## Report
 

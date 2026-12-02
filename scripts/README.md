@@ -7,10 +7,10 @@
 ## Как читать колонку "Кто зовет"
 
 - CI: джоба workflow [dotnet.yml](../.github/workflows/dotnet.yml), [security.yml](../.github/workflows/security.yml), [quality-score.yml](../.github/workflows/quality-score.yml) или [mutation.yml](../.github/workflows/mutation.yml), названа по имени джобы.
-- `gates.sh` и хук `pre-push`: те же гейты, что в CI, на машине разработчика ([TESTING.md](../docs/guides/TESTING.md#хук-перед-пушем)). Часть шагов идет только с `DM_GATES_FULL=1`.
+- `gates.sh` и хук `pre-push`: [TESTING.md](../docs/guides/TESTING.md#хук-перед-пушем).
 - `dm.ps1` и `dm.sh`: управляющие скрипты локального стенда ([LOCAL_SETUP.md](../docs/guides/LOCAL_SETUP.md#команды)).
 - compose: docker compose запускает файл или монтирует его в контейнер.
-- сервер: установщик, cron или systemd на машине, где клон репозитория лежит в `/opt/dm3`. Поэтому серверные скрипты остаются в `docker/`, а не в `scripts/`.
+- сервер: установщик, cron или systemd на машине, где каталоги релизов лежат в `/opt/dm3/rel`, и скрипты зовутся через `current` ([DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#стенд-preview)). Серверный скрипт едет внутри релиза, поэтому остается в `docker/`, а не в `scripts/`.
 - человек: запуск руками по документу или по шапке файла.
 - имя другого скрипта: тот зовет или подключает его по ходу работы.
 
@@ -21,7 +21,7 @@
 | Файл | Что делает | Кто зовет | Подробнее |
 |------|-----------|-----------|-----------|
 | [gates.sh](gates.sh) | Гонит локально те же гейты, что хук `pre-push`, в том же порядке, до пуша. Без аргумента только шаги, которые нужны правке по карте путей, с аргументом шаги по части имени | человек перед пушем | [TESTING.md](../docs/guides/TESTING.md#хук-перед-пушем) |
-| [hooks/pre-push](hooks/pre-push) | Хук git на пуше: отвергает прямой пуш в dev и main, на пуше ветки гонит дешевые и точные гейты, остальные только с `DM_GATES_FULL=1` | git на каждом пуше, включается командой `git config core.hooksPath scripts/hooks` | [TESTING.md](../docs/guides/TESTING.md#хук-перед-пушем), шапка файла |
+| [hooks/pre-push](hooks/pre-push) | Хук git на пуше | git на каждом пуше, включается командой `git config core.hooksPath scripts/hooks` | [TESTING.md](../docs/guides/TESTING.md#хук-перед-пушем), шапка файла |
 | [ci-paths.json](ci-paths.json) | Карта путей: какие группы файлов какие джобы CI вызывают. Данные, не скрипт | `ci-paths.mjs`, тест AgentToolingShould | [TESTING.md](../docs/guides/TESTING.md#хук-перед-пушем) |
 | [ci-paths.mjs](ci-paths.mjs) | По карте `ci-paths.json` решает, какие проверки нужны правке, и печатает по строке "джоба=true или false" на джобу | CI (джоба changes), `gates.sh`, `pre-push` | шапка файла |
 | [ci-paths.test.mjs](ci-paths.test.mjs) | Тест `ci-paths.mjs` о том, чем запрос на слияние отличается от пуша: deployment-smoke только по правке выпуска | CI (джоба changes), `gates.sh`, `pre-push` | шапка файла |
@@ -42,14 +42,14 @@
 | [deployment/check-release-entry.sh](deployment/check-release-entry.sh) | Проверяет скрипт релиза на сервере: отказ тегу, который не подписан закрепленным ключом, одна строка compose на все команды, точный вид каталога релиза, `status` ничего не меняет. С `--layout` ставит раскладку сервера от root на одноразовой машине | CI (джоба compose-topology, с `--layout` джоба deployment-smoke), `gates.sh`, `pre-push` с `DM_GATES_FULL=1` | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#обновление-стенда), шапка файла |
 | [deployment/check-rollout.sh](deployment/check-rollout.sh) | Без аргумента проверяет вердикт пробы выкатки на выдуманных журналах. С `--layout` выкатывает релизы под пробой и роняет проверку, когда запрос не прошел или лег релиз, которому нельзя | CI (джоба compose-topology, с `--layout` джоба deployment-smoke), `gates.sh`, `pre-push` с `DM_GATES_FULL=1` | шапка файла |
 | [deployment/rollout-probe.mjs](deployment/rollout-probe.mjs) | Проба выкатки: `run` шлет запросы, как посетитель, и пишет по строке JSON на ответ, `verdict` по журналу решает, обошлась ли выкатка без единого отказа | `deployment/check-rollout.sh` | шапка файла |
-| [deployment/check-attestation.sh](deployment/check-attestation.sh) | Проверяет, что проверка аттестаций отказывает чужому дайджесту, неверному коммиту или ветке и отказу проверяющего, и что `promote-images.sh` не двигает имя, пока не прошли все четыре образа. gh и docker заглушки | CI (джоба compose-topology), `gates.sh`, `pre-push` с `DM_GATES_FULL=1` | шапка файла |
-| [deployment/promote-images.sh](deployment/promote-images.sh) | Двигает имена образов (dev на dev, latest и main на main) на дайджесты прогона, когда у каждого из четырех образов есть аттестация этого прогона | CI (джоба promote-images), `deployment/check-attestation.sh` | шапка файла |
-| [release/release.sh](release/release.sh) | Команда выпуска: сверяет прогон коммита на dev, аттестации и метки четырех образов, пишет, подписывает и пушит один тег релиза. Сервер не ждет | человек | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#выпуск-релиза), шапка файла |
+| [deployment/check-attestation.sh](deployment/check-attestation.sh) | Проверяет, что проверка аттестаций отказывает чужому дайджесту, неверному коммиту или ветке и отказу проверяющего, и что `promote-images.sh` не двигает имя, пока не прошли все образы приложения. gh и docker заглушки | CI (джоба compose-topology), `gates.sh`, `pre-push` с `DM_GATES_FULL=1` | шапка файла |
+| [deployment/promote-images.sh](deployment/promote-images.sh) | Двигает имена образов (dev на dev, latest и main на main) на дайджесты прогона, когда у каждого образа приложения есть аттестация этого прогона | CI (джоба promote-images), `deployment/check-attestation.sh` | шапка файла |
+| [release/release.sh](release/release.sh) | Команда выпуска: сверяет прогон коммита на dev, аттестации и метки каждого образа приложения, пишет, подписывает и пушит один тег релиза. Сервер не ждет | человек | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#выпуск-релиза), шапка файла |
 | [release/check-release.sh](release/check-release.sh) | Гонит команду выпуска против заглушек gh и docker, временного origin и сгенерированного ключа: каждый отказ и один тег, который проверяется. Без docker и сети | CI (джоба compose-topology), `gates.sh`, `pre-push` с `DM_GATES_FULL=1` | шапка файла |
 
 ## Мутационное тестирование
 
-Workflow [mutation.yml](../.github/workflows/mutation.yml) раз в неделю и по запуску вручную гоняет Stryker по клиенту и Stryker.NET по серверу на файлах, измененных с прошлого успешного прогона, и пишет выживших мутантов в итог прогона ([TESTING.md](../docs/guides/TESTING.md#мутационное-тестирование)).
+Файлы, на которых workflow [mutation.yml](../.github/workflows/mutation.yml) выбирает, что мутировать, и пишет итог. Расписание и база диффа в [TESTING.md](../docs/guides/TESTING.md#мутационное-тестирование).
 
 | Файл | Что делает | Кто зовет | Подробнее |
 |------|-----------|-----------|-----------|
@@ -68,7 +68,7 @@ Workflow [mutation.yml](../.github/workflows/mutation.yml) раз в недел�
 |------|-----------|-----------|-----------|
 | [dm.ps1](dm.ps1) | Управляющий скрипт локального стека для Windows PowerShell. Подключает части из `dm/` | человек, стенд кадров (`visual/rebuild.mjs` при `--rebuild-stand`) | [LOCAL_SETUP.md](../docs/guides/LOCAL_SETUP.md#команды) |
 | [dm.sh](dm.sh) | То же для Linux и Mac | человек, стенд кадров (`visual/rebuild.mjs` вне Windows) | [LOCAL_SETUP.md](../docs/guides/LOCAL_SETUP.md#команды) |
-| [dm/EndToEnd.ps1](dm/EndToEnd.ps1) | Команда `e2e`: пересоздает только API из этого дерева с выключенным лимитом запросов, как оверлей джобы e2e в CI | `dm.ps1` | [TESTING.md](../docs/guides/TESTING.md#e2e) |
+| [dm/EndToEnd.ps1](dm/EndToEnd.ps1) | Команда `e2e` | `dm.ps1` | [LOCAL_SETUP.md](../docs/guides/LOCAL_SETUP.md#команды) |
 | [dm/Environment.ps1](dm/Environment.ps1) | Готовит `docker/.env` через `docker/scripts/init-env.sh` и проверяет его, находит Git Bash вместо `bash` из WSL | `dm.ps1` | [CONFIGURATION.md](../docs/references/CONFIGURATION.md) |
 | [dm/Seed.ps1](dm/Seed.ps1) | Команда `seed`: запускает сид разовым контейнером и перезапускает API, чтобы тот пересчитал стартовые проекции | `dm.ps1` | [LOCAL_SETUP.md](../docs/guides/LOCAL_SETUP.md#тестовые-данные) |
 | [dm/Services.ps1](dm/Services.ps1) | Команды `start`, `stop`, `reset`: поднимает инфраструктуру и ждет здоровья сервисов, затем API, останавливает, стирает тома | `dm.ps1` | [LOCAL_SETUP.md](../docs/guides/LOCAL_SETUP.md#команды) |
@@ -174,7 +174,7 @@ Workflow [mutation.yml](../.github/workflows/mutation.yml) раз в недел�
 
 ## Серверные скрипты
 
-Скрипты `docker/scripts/` едут на сервер в каталоге каждого релиза, установщик, скрипт выпуска и cron зовут их через `current`. Ночные задания бэкапа ставит `install-cron.sh`: 02:00 дамп базы, 04:00 копия хранилища, 05:00 проверка копий.
+Скрипты `docker/scripts/` едут на сервер в каталоге каждого релиза, установщик, скрипт выпуска и cron зовут их через `current`. Ночные задания бэкапа ставит `install-cron.sh`.
 
 | Файл | Что делает | Кто зовет | Подробнее |
 |------|-----------|-----------|-----------|
@@ -187,10 +187,10 @@ Workflow [mutation.yml](../.github/workflows/mutation.yml) раз в недел�
 | [../docker/scripts/init-ssl.sh](../docker/scripts/init-ssl.sh) | Выпускает сертификат стенда через certbot по webroot и включает TLS на краю. Принимает домены аргументами | оператор, когда появился домен | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#https) |
 | [../docker/scripts/require-empty-install-dir.sh](../docker/scripts/require-empty-install-dir.sh) | Установщик ставит и не обновляет: отказывается ставить в непустой каталог, пока не тронут docker и пакеты | `setup-server.sh` | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#установка) |
 | [../docker/scripts/install-cron.sh](../docker/scripts/install-cron.sh) | Ставит в crontab задания бэкапа и создает журнал `/var/log/dm3-backup.log` | `setup-server.sh` | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
-| [../docker/scripts/backup-postgres.sh](../docker/scripts/backup-postgres.sh) | Дамп PostgreSQL через контейнер в `/var/backups/postgresql`, таблица `OutboxEvents` без строк. Пишется во временный файл и ставится на место целым, старше `RETENTION_DAYS` (по умолчанию 30) удаляется | cron сервера в 02:00, CI (джоба deployment-smoke) | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
-| [../docker/scripts/backup-storage.sh](../docker/scripts/backup-storage.sh) | Копия бакета объектного хранилища обычной папкой файлов ключом `dm-backup`, который только читает и перечисляет. Потом внешняя репликация, если заданы переменные AWS | cron сервера в 04:00, CI (джоба deployment-smoke) | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
-| [../docker/scripts/verify-backup.sh](../docker/scripts/verify-backup.sh) | Проверяет копии: возраст, размер и целостность. Вердикт оставляет для node-exporter | cron сервера в 05:00 | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
-| [../docker/scripts/restore-storage.sh](../docker/scripts/restore-storage.sh) | Возвращает копию `backup-storage.sh` в бакет ключом `dm-app`. Через `cp --recursive`, потому что у ключа нет права перечисления | оператор при восстановлении | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#откат) |
+| [../docker/scripts/backup-postgres.sh](../docker/scripts/backup-postgres.sh) | Дамп PostgreSQL через контейнер в `/var/backups/postgresql`. Пишется во временный файл и ставится на место целым, старше `RETENTION_DAYS` удаляется | cron сервера, CI (джоба deployment-smoke) | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
+| [../docker/scripts/backup-storage.sh](../docker/scripts/backup-storage.sh) | Копия бакета объектного хранилища обычной папкой файлов ключом `dm-backup`, который только читает и перечисляет. Потом внешняя репликация, если заданы переменные AWS | cron сервера, CI (джоба deployment-smoke) | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
+| [../docker/scripts/verify-backup.sh](../docker/scripts/verify-backup.sh) | Проверяет копии, вердикт оставляет для node-exporter | cron сервера | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
+| [../docker/scripts/restore-storage.sh](../docker/scripts/restore-storage.sh) | Возвращает копию `backup-storage.sh` в бакет ключом `dm-app` | оператор при восстановлении | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#откат) |
 | [../docker/scripts/check-storage.sh](../docker/scripts/check-storage.sh) | Границы объектного хранилища на поднятом стеке: анонимное чтение только публичных префиксов, недоступность в обход прокси, лимит памяти сборщика, права каждой учетной записи | CI (джоба deployment-smoke), оператор | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
 | [../docker/scripts/check-dump-excludes-outbox.sh](../docker/scripts/check-dump-excludes-outbox.sh) | Снимает настоящий дамп скриптом `backup-postgres.sh` и проверяет, что в нем есть данные другой таблицы и нет строк `OutboxEvents`, что `verify-backup.sh` его принимает и что восстановление дает пустую таблицу. Строку и восстановленную базу убирает за собой | CI (джоба deployment-smoke), оператор | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#бэкапы) |
 | [../docker/scripts/check-database-privileges.sh](../docker/scripts/check-database-privileges.sh) | Читает с сервера, кто может подключиться к базе `dm3`: только `dm_app`, ни `PUBLIC`, ни экспортер | CI (джоба deployment-smoke), оператор после восстановления базы | [DEPLOYMENT.md](../docs/guides/DEPLOYMENT.md#откат) |

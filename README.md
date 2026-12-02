@@ -6,11 +6,8 @@
 
 ```powershell
 # Windows
-powershell -File .\scripts\dm.ps1 start    # Запуск Docker + API
+powershell -File .\scripts\dm.ps1 start    # Docker и API
 powershell -File .\scripts\dm.ps1 seed     # Тестовые данные
-powershell -File .\scripts\dm.ps1 help     # Остальные команды
-
-# Linux и Mac: те же команды через ./scripts/dm.sh
 
 # Клиент отдельно
 cd src/DM.Web.Client && npm install && npm run dev
@@ -19,7 +16,7 @@ cd src/DM.Web.Client && npm install && npm run dev
 git config core.hooksPath scripts/hooks
 ```
 
-Адреса сервисов и подробности в [LOCAL_SETUP](./docs/guides/LOCAL_SETUP.md).
+Остальные команды, Linux и Mac и адреса сервисов в [LOCAL_SETUP](./docs/guides/LOCAL_SETUP.md#быстрый-старт).
 
 ## Документация
 

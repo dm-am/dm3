@@ -6,14 +6,15 @@
 
 ## Адреса
 
+Адреса Grafana, Prometheus и Jaeger печатает `dm.ps1 status` по списку [addresses.txt](../../scripts/dm/addresses.txt). Сверх него:
+
 | Что | Адрес |
 |-----|-------|
-| Grafana, логи, трассы и метрики | http://localhost:3000, пароль `GF_SECURITY_ADMIN_PASSWORD` из `docker/.env` |
-| Prometheus | http://localhost:9090, цели на http://localhost:9090/targets |
-| Jaeger | http://localhost:16686, прием OTLP gRPC на порту 4317 |
+| Grafana, логи, трассы и метрики | пароль `GF_SECURITY_ADMIN_PASSWORD` из `docker/.env` |
+| Prometheus | цели на странице `/targets` |
+| Jaeger | прием OTLP gRPC на порту 4317 |
 | Alertmanager | http://localhost:9093 |
 | VictoriaLogs, API и встроенный интерфейс | http://localhost:9428, интерфейс на http://localhost:9428/select/vmui |
-| Mailpit, только стенд | http://localhost:8025 |
 
 Порты задает [`docker/docker-compose.yml`](../../docker/docker-compose.yml).
 Все служебные интерфейсы, включая порт S3 хранилища и порты воркеров,
@@ -154,9 +155,8 @@ Jaeger сервис называется именем приложения (`DM.
 Наблюдатель на наблюдаемой машине о собственной смерти не сообщит, поэтому
 внешний сервис берет на себя две обязанности.
 
-1. Опрашивать `https://<адрес>/_ready`, а не `/_health`. Живость отвечает
-   зеленым у процесса, который не дотягивается ни до одной базы, готовность
-   спрашивает Postgres. Порог две-три неудачные пробы подряд, иначе каждая
+1. Опрашивать `https://<адрес>/_ready`, а не `/_health`
+   ([CONFIGURATION.md](../references/CONFIGURATION.md#проверки-здоровья)). Порог две-три неудачные пробы подряд, иначе каждая
    выкладка читается как авария. Релиз, отвечающий 500 на содержательных
    маршрутах, готовностью не ловится.
 2. Замечать молчание `Watchdog`: фильтр в почте, напоминание в телефоне или
