@@ -47,7 +47,7 @@ Commands:
   stop      Stop all Docker services
   reset     Stop, clear databases, and restart
   seed      Run seed scripts (requires running API)
-  e2e       Recreate the API the way the e2e suite needs it: rate limiting off
+  e2e       Recreate the API and PostgreSQL the way the e2e suite needs them: no rate limit, more CPU
   status    Show status of all services
   logs      Show logs (optionally for specific service)
   help      Show this help
@@ -168,12 +168,18 @@ run_seed() {
 # with a compose overlay written in the e2e job of .github/workflows/dotnet.yml; this hands
 # compose the same switch on stdin rather than as a file in docker/, whose files are the set
 # that gets deployed. The preview origin the CI overlay lets in needs nothing here: the local
-# stack runs Development, where the API admits both development ports. Only the API is
-# recreated, and the next "start" recreates it without the overlay, which is how the limits
-# come back. scripts/check-e2e-stand.sh reads the same variable off the container before the
+# stack runs Development, where the API admits both development ports.
+#
+# The overlay also raises the processor of the API and of PostgreSQL to 4: six browsers at
+# once saturate the one CPU of the production limits, and the suite fails on slowness that is
+# no defect. Never in docker-compose.yml, and not in CI, which runs one worker.
+#
+# Only these two are recreated, PostgreSQL first and healthy, since the API warms its queries
+# on it. The next "start" recreates both without the overlay, which is how the limits come
+# back. scripts/check-e2e-stand.sh reads the same variable off the container before the
 # pre-push hook runs the suite.
 e2e_stand() {
-    echo -e "\033[36mDM3 E2E (recreating the API, rate limiting off)\033[0m"
+    echo -e "\033[36mDM3 E2E (recreating the API and PostgreSQL, rate limiting off)\033[0m"
 
     # The commit the image is built on, written into the container for
     # scripts/check-e2e-stand.sh: a server change committed after the build would otherwise be
@@ -181,9 +187,50 @@ e2e_stand() {
     local source_commit
     source_commit="$(git -C "$PROJECT_ROOT" rev-parse HEAD 2> /dev/null || echo unknown)"
 
+    local overlay
+    overlay="$(
+        cat << EOF
+services:
+  dmapi:
+    environment:
+      DM_RateLimiting__Enabled: "false"
+      E2E_SOURCE_COMMIT: "$source_commit"
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+  postgres:
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+EOF
+    )"
+
     cd "$DOCKER_DIR"
-    printf 'services:\n  dmapi:\n    environment:\n      DM_RateLimiting__Enabled: "false"\n      E2E_SOURCE_COMMIT: "%s"\n' "$source_commit" |
-        docker compose -f docker-compose.yml -f - up -d --build --no-deps --wait dmapi
+    local compose=(docker compose -f docker-compose.yml -f - up -d --no-deps --wait)
+    if ! "${compose[@]}" postgres <<< "$overlay"; then
+        echo -e "\033[31mError: PostgreSQL did not become healthy\033[0m"
+        echo "Logs: ./scripts/dm.sh logs dm-pg"
+        exit 1
+    fi
+    if ! "${compose[@]}" --build dmapi <<< "$overlay"; then
+        echo -e "\033[31mError: the API did not become healthy\033[0m"
+        echo "Logs: ./scripts/dm.sh logs dm-api"
+        exit 1
+    fi
+
+    # Healthy says the API is alive, ready says its home page is warm: a cold one fails the
+    # first tests of the suite.
+    local deadline=$((SECONDS + 90))
+    until curl -sf --max-time 5 "$API_URL/_ready" > /dev/null; do
+        if [ "$SECONDS" -ge "$deadline" ]; then
+            echo -e "\033[31mError: the API is up but did not become ready at $API_URL/_ready\033[0m"
+            echo "Logs: ./scripts/dm.sh logs dm-api"
+            exit 1
+        fi
+        sleep 1
+    done
 
     echo ""
     echo -e "\033[32mRate limiting is off until the next start.\033[0m"

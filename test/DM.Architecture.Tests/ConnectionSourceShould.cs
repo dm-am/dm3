@@ -43,15 +43,15 @@ public class ConnectionSourceShould
 
     /// <remarks>Mutation it must fail on: a check of a service the API no longer depends on.</remarks>
     [Fact]
-    public void CheckNothingButTheDatabaseAndTheListenerInTheApi()
+    public void CheckNothingButTheDatabaseTheListenerAndTheWarmupInTheApi()
     {
         using var provider = Compose("DM.Web.API");
 
         provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<HealthCheckServiceOptions>>()
             .Value.Registrations.Select(check => check.Name)
-            .Should().BeEquivalentTo(["postgresql", "realtime-push"],
-                "pushes reach the instance through the database, so it depends on the database " +
-                "and on its own listener alone");
+            .Should().BeEquivalentTo(["postgresql", "warmup", "realtime-push"],
+                "pushes reach the instance through the database, so it depends on the database, " +
+                "on its own listener and on the end of its own warmup alone");
     }
 
     [Fact]
