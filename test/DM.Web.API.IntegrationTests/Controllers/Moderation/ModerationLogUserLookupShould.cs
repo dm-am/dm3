@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace DM.Web.API.IntegrationTests.Controllers.Moderation;
@@ -75,11 +76,34 @@ public class ModerationLogUserLookupShould : IntegrationTestBase
         commands.Texts.Count(text => text.Contains(NameLookupTag)).Should().BeLessThanOrEqualTo(1);
     }
 
-    // A host of its own, every database command of which the recorder sees.
+    // A host of its own, every database command of which the recorder sees. It runs none of the
+    // application's hosted services: their startup queries would mix with the request's, and
+    // the queue metrics service creates a meter named as the shared host's, so disposing this
+    // host ends the queue series that QueueMetricsShould reads from the shared host's /metrics.
+    // ASP.NET Core's own web host service stays, or the host serves nothing.
     private WebApplicationFactory<Program> HostRecording(CommandRecorder commands) =>
         DatabaseFixture.Factory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
-                services.ConfigureDbContext<DmDbContext>(options => options.AddInterceptors(commands))));
+            {
+                foreach (var own in services
+                             .Where(descriptor => descriptor.ServiceType == typeof(IHostedService) && IsApplicationOwn(descriptor))
+                             .ToList())
+                {
+                    services.Remove(own);
+                }
+                services.ConfigureDbContext<DmDbContext>(options => options.AddInterceptors(commands));
+            }));
+
+    // A hosted service registered through a factory is known by the class that declares the factory.
+    private static bool IsApplicationOwn(ServiceDescriptor descriptor)
+    {
+        var type = descriptor.IsKeyedService
+            ? descriptor.KeyedImplementationType ?? descriptor.KeyedImplementationInstance?.GetType()
+                ?? descriptor.KeyedImplementationFactory?.Method.DeclaringType
+            : descriptor.ImplementationType ?? descriptor.ImplementationInstance?.GetType()
+                ?? descriptor.ImplementationFactory?.Method.DeclaringType;
+        return type?.Namespace?.StartsWith("DM.", StringComparison.Ordinal) == true;
+    }
 
     private sealed class CommandRecorder : DbCommandInterceptor
     {
