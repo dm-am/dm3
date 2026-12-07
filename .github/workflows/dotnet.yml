@@ -322,6 +322,15 @@ jobs:
       working-directory: docker
       run: docker compose run --rm -T --build seeder all
 
+    # The warmup fills the caches of the guest's home page from the database it finds (the month's
+    # leaderboards for ten minutes), and it ran on the empty one. Restart the API on the seeded
+    # database, as the stand scripts start it after the seed, so the suite reads what the seed wrote.
+    - name: Restart the API on the seeded database
+      working-directory: docker
+      run: |
+        docker compose restart dmapi
+        timeout 90 bash -c 'until curl -sf http://localhost:5000/_ready; do sleep 2; done'
+
     - name: Install dependencies
       working-directory: src/DM.Web.Client
       run: npm ci

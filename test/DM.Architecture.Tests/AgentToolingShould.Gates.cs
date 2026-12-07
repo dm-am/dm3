@@ -155,6 +155,9 @@ public partial class AgentToolingShould
                 "route once, in scripts/check-e2e-stand.sh",
             ["Seed the database"] =
                 "fills a database the suite reads; the stand here is seeded already",
+            ["Restart the API on the seeded database"] =
+                "warms the API up again on the database the step before it seeded; the stand " +
+                "here starts the API after the seed, so its warmup reads seeded data already",
             ["Install dependencies"] =
                 "npm ci into an empty checkout; a clone has node_modules, and that the lock " +
                 "file still describes them is the gate the local set runs instead",

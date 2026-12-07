@@ -30,10 +30,13 @@ public class WarmupReadinessShould : IntegrationTestBase
     }
 
     // The test host removes the warmup service, so the state stays not ended until the test ends it.
+    // The host of its own lives until the test process ends, as those of ClientWithSettings do: its
+    // meters bear the names of the shared host's, and disposing them would end the shared host's queue
+    // series on the metrics page (QueueMetricsShould).
     [Fact]
     public async Task HoldReadinessUntilTheWarmupEndsAndLivenessNever()
     {
-        await using var host = DatabaseFixture.Factory.WithWebHostBuilder(_ => { });
+        var host = DatabaseFixture.Factory.WithWebHostBuilder(_ => { });
         using var client = host.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
         (await Status(client, "/_ready")).Should().Be(HttpStatusCode.ServiceUnavailable);
