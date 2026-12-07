@@ -4,7 +4,6 @@ using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
-using DM.Domain.Core.Dto;
 using DM.Domain.Core.Enums;
 using DM.Domain.Core.Exceptions;
 using DM.Domain.Moderation.Features.Bans;
@@ -21,8 +20,7 @@ public class BanHistoryShould : BanServiceTestBase
     [Fact]
     public async Task ReturnEmptyListWhenGettingBansForNonexistentUser()
     {
-        userLookupService.GetAsync("Unknown")
-            .ThrowsAsync(new HttpException(HttpStatusCode.NotFound, "Пользователь не найден"));
+        userLookupService.FindUserIdAsync("Unknown", Arg.Any<CancellationToken>()).Returns((false, Guid.Empty));
 
         var result = await service.GetUserBans("Unknown");
 
@@ -36,7 +34,7 @@ public class BanHistoryShould : BanServiceTestBase
         // - and an empty list is the answer to it. A dropped connection is not
         // that answer: it used to reach the moderator's page as "no bans",
         // which is exactly what an unblemished profile looks like.
-        userLookupService.GetAsync("Target").Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
         banRepository.GetUserBans(targetUserId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("connection reset"));
 
@@ -50,7 +48,7 @@ public class BanHistoryShould : BanServiceTestBase
     {
         // Same rule on the public route: "we could not check" must not leave
         // the service as "not banned".
-        userLookupService.GetAsync("Target").Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
         banRepository.GetActiveBan(targetUserId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("connection reset"));
 
@@ -112,11 +110,29 @@ public class BanHistoryShould : BanServiceTestBase
         await banRepository.Received(1).GetBanHistory(null, 0, 20, Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// The profile asks for the bans and for the running one of the same person: his name is
+    /// looked up once, by the identifier alone, and never with the counters of his profile.
+    /// </summary>
+    [Fact]
+    public async Task FindThePersonOfTheProfileOnceAndByIdentifierAlone()
+    {
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
+
+        await service.GetUserBans("Target");
+        await service.GetActiveBan("Target");
+
+        await userLookupService.Received(1).FindUserIdAsync("Target", Arg.Any<CancellationToken>());
+        await userLookupService.DidNotReceive().GetAsync(Arg.Any<string>());
+        await banRepository.Received(1).GetUserBans(targetUserId, Arg.Any<CancellationToken>());
+        await banRepository.Received(1).GetActiveBan(targetUserId, Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task NarrowTheBanHistoryToTheNamedPerson()
     {
         SetCurrentUser(UserRole.Moderator);
-        userLookupService.GetAsync("Target").Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
         banRepository.GetBanHistory(targetUserId, 0, 20, Arg.Any<CancellationToken>()).Returns(([], 0));
 
         await service.GetBanHistory("Target", 0, 20);
@@ -132,8 +148,7 @@ public class BanHistoryShould : BanServiceTestBase
     public async Task AnswerANameNobodyCarriesWithAnEmptyBanHistory()
     {
         SetCurrentUser(UserRole.Moderator);
-        userLookupService.GetAsync("Unknown")
-            .ThrowsAsync(new HttpException(HttpStatusCode.NotFound, "Пользователь не найден"));
+        userLookupService.FindUserIdAsync("Unknown", Arg.Any<CancellationToken>()).Returns((false, Guid.Empty));
 
         var (entries, totalCount, _) = await service.GetBanHistory("Unknown", 0, 20);
 
@@ -164,7 +179,7 @@ public class BanHistoryShould : BanServiceTestBase
     public async Task OpenThePageThatHoldsTheEntryOfTheGivenNumber()
     {
         SetCurrentUser(UserRole.Moderator);
-        userLookupService.GetAsync("Target").Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
         banRepository.GetBanHistoryPosition(targetUserId, 2077, Arg.Any<CancellationToken>()).Returns(45);
         banRepository.GetBanHistory(targetUserId, 40, 20, Arg.Any<CancellationToken>()).Returns(([], 50));
 

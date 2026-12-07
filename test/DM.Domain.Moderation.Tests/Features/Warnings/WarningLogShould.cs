@@ -23,12 +23,29 @@ public class WarningLogShould : WarningServiceTestBase
     [Fact]
     public async Task ReturnEmptyListWhenGettingWarningsForNonexistentUser()
     {
-        userLookupService.GetAsync("Unknown")
-            .ThrowsAsync(new HttpException(HttpStatusCode.NotFound, "Пользователь не найден"));
+        userLookupService.FindUserIdAsync("Unknown", Arg.Any<CancellationToken>()).Returns((false, Guid.Empty));
 
         var result = await service.GetUserWarnings("Unknown");
 
         result.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The profile asks for the warnings and for the points of the same person: his name is
+    /// looked up once, by the identifier alone, and never with the counters of his profile.
+    /// </summary>
+    [Fact]
+    public async Task FindThePersonOfTheProfileOnceAndByIdentifierAlone()
+    {
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
+
+        await service.GetUserWarnings("Target");
+        await service.GetUserWarningPoints("Target");
+
+        await userLookupService.Received(1).FindUserIdAsync("Target", Arg.Any<CancellationToken>());
+        await userLookupService.DidNotReceive().GetAsync(Arg.Any<string>());
+        await warningRepository.Received(1).GetUserWarnings(targetUserId, Arg.Any<CancellationToken>());
+        await warningRepository.Received(1).GetUserWarningPoints(targetUserId, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -36,7 +53,7 @@ public class WarningLogShould : WarningServiceTestBase
     {
         // "No warnings" and "we could not read them" look the same to the
         // moderator and the same in the log, because there is no log.
-        userLookupService.GetAsync("Target").Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
         warningRepository.GetUserWarnings(targetUserId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("connection reset"));
 
@@ -48,7 +65,7 @@ public class WarningLogShould : WarningServiceTestBase
     [Fact]
     public async Task LetAStorageFailureThroughInsteadOfReportingZeroPoints()
     {
-        userLookupService.GetAsync("Target").Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
         warningRepository
             .GetUserWarningPoints(targetUserId, Arg.Any<CancellationToken>())
             .ThrowsAsync(new InvalidOperationException("connection reset"));
@@ -241,8 +258,7 @@ public class WarningLogShould : WarningServiceTestBase
     [Fact]
     public async Task AnswerAnUnknownNameWithAnEmptyPage()
     {
-        userLookupService.GetAsync("Unknown")
-            .ThrowsAsync(new HttpException(HttpStatusCode.NotFound, "Пользователь не найден"));
+        userLookupService.FindUserIdAsync("Unknown", Arg.Any<CancellationToken>()).Returns((false, Guid.Empty));
 
         var (warnings, paging) = await service.GetLog("Unknown", new PagingQuery());
 
@@ -258,8 +274,7 @@ public class WarningLogShould : WarningServiceTestBase
     [Fact]
     public async Task NarrowTheLogToTheNamedReader()
     {
-        userLookupService.GetAsync("Target")
-            .Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
         warningRepository
             .GetLog(targetUserId, Arg.Any<PagingQuery>(), Arg.Any<CancellationToken>())
             .Returns(((IReadOnlyList<Warning>)[new Warning { WarningId = warningId }], 1));
