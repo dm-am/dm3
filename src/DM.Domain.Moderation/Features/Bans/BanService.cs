@@ -31,6 +31,7 @@ internal class BanService : IBanService
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IValidator<CreateBan> _createValidator;
     private readonly IEventProducer _eventProducer;
+    private readonly UserIdsByName _userIds;
 
     public BanService(
         IBanRepository banRepository,
@@ -48,40 +49,35 @@ internal class BanService : IBanService
         _dateTimeProvider = dateTimeProvider;
         _createValidator = createValidator;
         _eventProducer = eventProducer;
+        _userIds = new UserIdsByName(userLookupService);
     }
 
     /// <inheritdoc />
     public async Task<IEnumerable<Ban>> GetUserBans(string username, CancellationToken ct = default)
     {
-        try
-        {
-            var user = await _userLookupService.GetAsync(username);
-            var bans = (await _banRepository.GetUserBans(user.UserId, ct)).ToList();
-            MarkWhetherTheReaderMayLift(bans);
-            return bans;
-        }
-        catch (HttpException e) when (e.StatusCode == HttpStatusCode.NotFound)
+        if (await _userIds.Find(username, ct) is not { } userId)
         {
             // An empty list answers "no such user" and no other failure.
             return [];
         }
+
+        var bans = (await _banRepository.GetUserBans(userId, ct)).ToList();
+        MarkWhetherTheReaderMayLift(bans);
+        return bans;
     }
 
     /// <inheritdoc />
     public async Task<Ban?> GetActiveBan(string username, CancellationToken ct = default)
     {
-        try
-        {
-            var user = await _userLookupService.GetAsync(username);
-            var ban = await _banRepository.GetActiveBan(user.UserId, ct);
-            MarkWhetherTheReaderMayLift(ban);
-            return ban;
-        }
-        catch (HttpException e) when (e.StatusCode == HttpStatusCode.NotFound)
+        if (await _userIds.Find(username, ct) is not { } userId)
         {
             // "Not banned" answers "no such user" and no other failure: the route is public.
             return null;
         }
+
+        var ban = await _banRepository.GetActiveBan(userId, ct);
+        MarkWhetherTheReaderMayLift(ban);
+        return ban;
     }
 
     /// <inheritdoc />
@@ -107,11 +103,8 @@ internal class BanService : IBanService
         Guid? targetUserId = null;
         if (!string.IsNullOrEmpty(username))
         {
-            try
-            {
-                targetUserId = (await _userLookupService.GetAsync(username)).UserId;
-            }
-            catch (HttpException e) when (e.StatusCode == HttpStatusCode.NotFound)
+            targetUserId = await _userIds.Find(username, ct);
+            if (targetUserId == null)
             {
                 // As in the warning log: an empty page says "no such user".
                 return ([], 0, skip);

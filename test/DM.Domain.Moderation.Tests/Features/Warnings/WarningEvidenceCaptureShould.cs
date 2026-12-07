@@ -122,7 +122,7 @@ public class WarningEvidenceCaptureShould : WarningServiceTestBase
     [Fact]
     public async Task NotDescribeTheOffendingObjectForThePublicProfileView()
     {
-        userLookupService.GetAsync("Target").Returns(new GeneralUser { UserId = targetUserId, Username = "Target" });
+        userLookupService.FindUserIdAsync("Target", Arg.Any<CancellationToken>()).Returns((true, targetUserId));
         warningRepository.GetUserWarnings(targetUserId, Arg.Any<CancellationToken>()).Returns([
                 new Warning
                 {
@@ -135,6 +135,7 @@ public class WarningEvidenceCaptureShould : WarningServiceTestBase
 
         await service.GetUserWarnings("Target");
 
+        await warningRepository.Received(1).GetUserWarnings(targetUserId, Arg.Any<CancellationToken>());
         await entityResolver.DidNotReceive().ResolveStates(
                 Arg.Any<IReadOnlyCollection<WarningEntityRequest>>(), Arg.Any<CancellationToken>());
     }

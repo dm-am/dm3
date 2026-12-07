@@ -40,6 +40,7 @@ internal class WarningService : IWarningService
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IEventProducer _eventProducer;
     private readonly IReadOnlyCollection<IPlaceReading> _placeReadings;
+    private readonly UserIdsByName _userIds;
 
     public WarningService(
         IValidator<CreateWarning> createValidator,
@@ -67,21 +68,19 @@ internal class WarningService : IWarningService
         _dateTimeProvider = dateTimeProvider;
         _eventProducer = eventProducer;
         _placeReadings = placeReadings.ToList();
+        _userIds = new UserIdsByName(userLookupService);
     }
 
     /// <inheritdoc />
     public async Task<IEnumerable<Warning>> GetUserWarnings(string username, CancellationToken ct = default)
     {
-        try
-        {
-            var user = await _userLookupService.GetAsync(username);
-            return await _warningRepository.GetUserWarnings(user.UserId, ct);
-        }
-        catch (HttpException e) when (e.StatusCode == HttpStatusCode.NotFound)
+        if (await _userIds.Find(username, ct) is not { } userId)
         {
             // An empty list answers "no such user" and no other failure.
             return [];
         }
+
+        return await _warningRepository.GetUserWarnings(userId, ct);
     }
 
     /// <inheritdoc />
@@ -139,11 +138,8 @@ internal class WarningService : IWarningService
         Guid? targetUserId = null;
         if (!string.IsNullOrEmpty(username))
         {
-            try
-            {
-                targetUserId = (await _userLookupService.GetAsync(username)).UserId;
-            }
-            catch (HttpException e) when (e.StatusCode == HttpStatusCode.NotFound)
+            targetUserId = await _userIds.Find(username, ct);
+            if (targetUserId == null)
             {
                 // As GetUserWarnings answers: an empty page says "no such user".
                 return ([], PagingResult.Empty(paging.Take));
@@ -454,17 +450,14 @@ internal class WarningService : IWarningService
     /// <inheritdoc />
     public async Task<int> GetUserWarningPoints(string username, CancellationToken ct = default)
     {
-        try
-        {
-            var user = await _userLookupService.GetAsync(username);
-            return await _warningRepository.GetUserWarningPoints(user.UserId, ct);
-        }
-        catch (HttpException e) when (e.StatusCode == HttpStatusCode.NotFound)
+        if (await _userIds.Find(username, ct) is not { } userId)
         {
             // Zero points is what an unblemished profile looks like, so this
-            // catch may only stand for a user who does not exist.
+            // answer may only stand for a user who does not exist.
             return 0;
         }
+
+        return await _warningRepository.GetUserWarningPoints(userId, ct);
     }
 
     /// <inheritdoc />
