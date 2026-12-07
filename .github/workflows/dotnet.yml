@@ -322,9 +322,10 @@ jobs:
       working-directory: docker
       run: docker compose run --rm -T --build seeder all
 
-    # The warmup fills the caches of the guest's home page from the database it finds (the month's
-    # leaderboards for ten minutes), and it ran on the empty one. Restart the API on the seeded
-    # database, as the stand scripts start it after the seed, so the suite reads what the seed wrote.
+    # The warmup fills the caches of the guest's home page from the database it finds (last month's
+    # leaderboards for a day, the site's numbers for two minutes), and it ran on the empty one. Restart
+    # the API on the seeded database, as the stand scripts start it after the seed, so the suite reads
+    # what the seed wrote.
     - name: Restart the API on the seeded database
       working-directory: docker
       run: |

@@ -31,13 +31,31 @@ expect() {
     echo "ok: $what -> $got"
 }
 
+# The same, asked again every two seconds until it answers or the seconds run out.
+expect_within() {
+    local seconds="$1" what="$2" want="$3"
+    shift 3
+    local got deadline=$((SECONDS + seconds))
+    while :; do
+        got="$(status "$@")"
+        [ "$got" = "$want" ] && break
+        if [ "$SECONDS" -ge "$deadline" ]; then
+            echo "FAIL: $what answered $got for ${seconds}s, expected $want" >&2
+            exit 1
+        fi
+        sleep 2
+    done
+    echo "ok: $what -> $got"
+}
+
 # Liveness of the API itself, reachable without the stand credentials: an external
 # heartbeat polls it, and the SPA fallback used to answer it with 200.
 expect "/_health" 200 "$BASE_URL/_health"
 
 # Readiness, the one an external watcher should use: liveness is green from a process
-# that reaches neither database.
-expect "/_ready" 200 "$BASE_URL/_ready"
+# that reaches neither database. A started API answers it only after its warmup, which a
+# start right before this check may still be running, so it is given time.
+expect_within "${SMOKE_READY_SECONDS:-90}" "/_ready" 200 "$BASE_URL/_ready"
 
 # The edge answering for itself, so a green /_health cannot be the proxy's own.
 expect "/nginx-health" 200 "$BASE_URL/nginx-health"
