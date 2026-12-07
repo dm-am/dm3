@@ -37,7 +37,8 @@ expect_within() {
     shift 3
     local got deadline=$((SECONDS + seconds))
     while :; do
-        got="$(status "$@")"
+        # A refused or hung connection is one more try, not the end: curl prints 000 for it.
+        got="$(status --max-time 5 "$@" || true)"
         [ "$got" = "$want" ] && break
         if [ "$SECONDS" -ge "$deadline" ]; then
             echo "FAIL: $what answered $got for ${seconds}s, expected $want" >&2
