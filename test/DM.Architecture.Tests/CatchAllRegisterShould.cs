@@ -165,9 +165,9 @@ public class CatchAllRegisterShould
             "Cancellation is excluded by the filter; any other failure of one step is logged and the " +
             "next pass retries, so one bad pass does not stop the job for good."),
 
-        new("src/DM.Web.API/HostedServices/WarmupService.cs", "StartAsync",
-            "Warmup is not critical: a database or timeout failure of its queries only delays the " +
-            "first request, so it is logged and startup goes on."),
+        new("src/DM.Web.API/HostedServices/WarmupService.cs", "Step",
+            "Warmup is not critical: a failure of its queries or of one home page call only delays the " +
+            "first request, so it is logged and the next step runs. The cap and a stop are excluded by the filter."),
 
         new("src/DM.Web.API/Middleware/ErrorHandlingMiddleware.cs", "InvokeAsync",
             "The one top-level handler of the API: every exception that reaches it is mapped to the " +

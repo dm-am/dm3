@@ -14,6 +14,7 @@ public class ManagementScriptsShould
 {
     private const string PowerShellScript = "dm.ps1";
     private const string ShellScript = "dm.sh";
+    private const string ReadinessRoute = "/_ready";
 
     private static string LivenessRoute
     {
@@ -79,11 +80,12 @@ public class ManagementScriptsShould
         var source = Read(script);
         var probes = Regex.Matches(source, @"curl[^\r\n]*?\$(?:apiUrl|API_URL)(?<route>/[A-Za-z0-9_/-]*)");
 
-        probes.Should().NotBeEmpty($"scripts/{script} waits for the API");
+        probes.Select(probe => probe.Groups["route"].Value).Should().Contain(LivenessRoute,
+            $"scripts/{script} seeds only a running API");
         foreach (Match probe in probes)
         {
-            probe.Groups["route"].Value.Should().Be(LivenessRoute,
-                $"scripts/{script} must ask the route the healthcheck asks, not a product one");
+            probe.Groups["route"].Value.Should().BeOneOf([LivenessRoute, ReadinessRoute],
+                $"scripts/{script} must ask a health route, not a product one");
         }
     }
 
@@ -154,6 +156,29 @@ public class ManagementScriptsShould
 
         Read("check-e2e-stand.sh").Should().Contain($"{key}=false",
             "the hook's check has to look for the switch the e2e command sets");
+    }
+
+    // A cold API fails the first tests of the suite, and the limits of production fail more of them.
+    [Fact]
+    public void GiveTheSuiteAWarmApiWithTheProcessorItNeeds()
+    {
+        var powerShell = File.ReadAllText(Path.Combine(RepositoryLayout.Root, "scripts", "dm", "EndToEnd.ps1"));
+        var shell = Read(ShellScript);
+        shell = shell[shell.IndexOf("e2e_stand() {", StringComparison.Ordinal)..shell.IndexOf("show_status() {", StringComparison.Ordinal)];
+
+        foreach (var (name, source) in new[] { ("EndToEnd.ps1", powerShell), (ShellScript, shell) })
+        {
+            Regex.IsMatch(source, @"curl[^\r\n]*\$(?:apiUrl|API_URL)" + ReadinessRoute).Should().BeTrue(
+                $"{name} waits until the API is warm, not only alive");
+            foreach (var service in new[] { "dmapi", "postgres" })
+            {
+                Regex.IsMatch(source, $@"\b{service}:((?!\b(dmapi|postgres):)[\s\S])*?cpus: '4'").Should().BeTrue(
+                    $"the overlay of {name} raises the processor of {service}");
+            }
+        }
+
+        File.ReadAllText(Path.Combine(RepositoryLayout.Root, ".github", "workflows", "dotnet.yml"))
+            .Should().Contain($"curl -sf http://localhost:5000{ReadinessRoute}", "the e2e job waits for the same");
     }
 
     // The image is built once by "e2e", so without the record the suite measures an older server.

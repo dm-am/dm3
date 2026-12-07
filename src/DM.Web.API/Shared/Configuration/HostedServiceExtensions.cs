@@ -1,3 +1,5 @@
+using System;
+using System.Net.Http;
 using DM.Infrastructure.Core;
 using DM.Infrastructure.Persistence;
 using DM.Infrastructure.Persistence.RelationalStorage;
@@ -5,6 +7,7 @@ using DM.Web.API.HostedServices;
 using DM.Web.API.Realtime;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DM.Web.API.Shared.Configuration;
 
@@ -39,6 +42,11 @@ internal static class HostedServiceExtensions
         // The listener resolves the push handler in a scope of its own per push.
         services.AddScoped<RealtimeNotificationProcessor>();
         services.AddHostedService<PushListener>();
+
+        services.TryAddSingleton(TimeProvider.System);
+        // The client asks this very instance: never a proxy from the environment.
+        services.AddHttpClient(WarmupService.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseProxy = false });
         services.AddHostedService<WarmupService>();
 
         // Asserts the relational indexes EF cannot express in the model. Keeping

@@ -120,5 +120,7 @@ Endpoint URL приложения Discord, `DiscordPublicKey` это Public Key 
 ## Проверки здоровья
 
 `/_health` отвечает проверке здоровья Docker и зависимостей не проверяет. `/_ready`
-проверяет PostgreSQL, `/_health/detail` все зависимости: PostgreSQL и слушателя
+проверяет PostgreSQL и ждет прогрева главной страницы после старта (с пределом, см.
+[WarmupService.cs](../../src/DM.Web.API/HostedServices/WarmupService.cs)), `/_health/detail`
+проверяет все сразу: PostgreSQL, прогрев и слушателя
 живых уведомлений API (`realtime-push`). Воркеры проверяют только базу. `/metrics` отдает метрики Prometheus.

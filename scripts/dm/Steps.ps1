@@ -142,10 +142,11 @@ function Wait-SimpleStep {
         [int]$TimeoutSeconds = 30
     )
 
-    $elapsed = 0
+    # Real time, not a count of tries: the check itself can take seconds.
+    $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
     $frame = 0
 
-    while ($elapsed -lt $TimeoutSeconds) {
+    while ($stopwatch.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
         Write-AnimatedStep -Label $Label -Current 0 -Total 1 -DotFrame $frame
 
         $result = & $Check
@@ -155,7 +156,6 @@ function Wait-SimpleStep {
         }
 
         Start-Sleep -Milliseconds 500
-        $elapsed += 0.5
         $frame++
     }
 

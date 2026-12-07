@@ -9,6 +9,7 @@ using DM.Domain.Game.Features.Rooms;
 using DM.Infrastructure.Persistence.RelationalStorage;
 using DM.Infrastructure.Persistence.Shared.Queries;
 using DM.Infrastructure.Persistence.Shared.Users;
+using Microsoft.EntityFrameworkCore;
 using DbGame = DM.Infrastructure.Persistence.Entities.Game.Game;
 using DbTag = DM.Infrastructure.Persistence.Entities.Shared.Tag;
 using DbRoom = DM.Infrastructure.Persistence.Entities.Game.Posts.Room;
@@ -242,16 +243,20 @@ public static class GameMappers
     // them - a game whose master is gone, a turn marker he set - with the
     // user nested as nobody (RemovedAuthors).
 
-    /// <summary>EF projection to the domain room</summary>
+    /// <summary>
+    /// EF projection to the domain room, read as split queries: the grants, with every character's
+    /// attributes, and the turn markers would multiply into a cartesian product in one statement.
+    /// </summary>
     public static IQueryable<Room> ProjectToRoom(this IQueryable<DbRoom> query) =>
-        query.KeepingRemovedAuthors().Select(ExpressionSplicer.Expand(RoomProjection));
+        query.KeepingRemovedAuthors().Select(ExpressionSplicer.Expand(RoomProjection)).AsSplitQuery();
 
     /// <summary>
     /// EF projection to the room-for-update shape: the room plus its parent
-    /// game, for authorization checks
+    /// game, for authorization checks. Read as split queries, as <see cref="ProjectToRoom"/>:
+    /// the game's tags, assistants and blacklist join the room's collections.
     /// </summary>
     public static IQueryable<RoomToUpdate> ProjectToRoomToUpdate(this IQueryable<DbRoom> query) =>
-        query.KeepingRemovedAuthors().Select(ExpressionSplicer.Expand(RoomToUpdateProjection));
+        query.KeepingRemovedAuthors().Select(ExpressionSplicer.Expand(RoomToUpdateProjection)).AsSplitQuery();
 
     /// <summary>EF projection to the domain room access</summary>
     public static IQueryable<DtoRoomAccess> ProjectToRoomAccess(this IQueryable<DbRoomAccess> query) =>

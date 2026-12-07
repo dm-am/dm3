@@ -1,7 +1,7 @@
 # DM3 Management Script (Windows PowerShell)
 # Usage: powershell -File .\scripts\dm.ps1 <command>
 # Commands: start, stop, reset, seed, e2e, status, logs
-# A fresh stand is reset, then seed, then e2e: e2e does not seed, it only recreates the API.
+# A fresh stand is reset, then seed, then e2e: e2e does not seed, it only recreates the API and PostgreSQL.
 
 param(
     [Parameter(Position=0)]
@@ -56,7 +56,7 @@ Commands:
   stop      Stop all Docker services
   reset     Stop, clear databases, and restart
   seed      Run seed scripts (requires running API)
-  e2e       Recreate the API the way the e2e suite needs it: rate limiting off
+  e2e       Recreate the API and PostgreSQL the way the e2e suite needs them: no rate limit, more CPU
             (it does not seed: a fresh stand is reset, then seed, then e2e)
   status    Show status of all services, docker and host processes alike
   logs      Show logs (optionally for specific service)

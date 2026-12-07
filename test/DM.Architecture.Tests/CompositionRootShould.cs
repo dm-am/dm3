@@ -9,6 +9,7 @@ using DM.Domain.Core.Configuration;
 using AwesomeAssertions;
 using DM.Testing;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -481,6 +482,7 @@ public class CompositionRootShould
         services.AddSingleton<IWebHostEnvironment>(environment);
         services.AddSingleton<IHostEnvironment>(environment);
         services.AddSingleton<IHostApplicationLifetime>(new NoHostLifetime());
+        services.AddSingleton<IServer>(new NoServer());
         services.AddSingleton(diagnostics);
         services.AddSingleton<DiagnosticSource>(diagnostics);
 
