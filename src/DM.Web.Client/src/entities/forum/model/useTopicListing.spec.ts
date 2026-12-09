@@ -113,6 +113,54 @@ describe("useBoardsStore, the topics of a board", () => {
       expect(mockGetTopics).toHaveBeenCalledTimes(1);
       expect(store.attachedTopics).toBeNull();
     });
+
+    it("stops loading when a cached page opens while an older read is pending", async () => {
+      const store = useBoardsStore();
+      store.selectedBoard = createMockBoard("board-1", "Board");
+      const cached = listOf([createMockTopic("topic-1", "Cached", "board-1")]);
+      mockGetTopics.mockResolvedValue({ data: cached, error: null });
+      await store.searchTopics({ number: 1 });
+
+      // Both reads of the unfiltered page wait for the same answer.
+      const answers: ((value: unknown) => void)[] = [];
+      mockGetTopics.mockImplementation(
+        () => new Promise((resolve) => answers.push(resolve)),
+      );
+      const pending = store.searchTopics({ number: 2 });
+      expect(store.topicsLoading).toBe(true);
+
+      await store.searchTopics({ number: 1 });
+      const late = listOf([createMockTopic("topic-2", "Late", "board-1")]);
+      answers.forEach((answer) => answer({ data: late, error: null }));
+      await pending;
+
+      // The cache hit is the newest read: the older one may no longer clear the flag.
+      expect(store.topicsLoading).toBe(false);
+      expect(store.topicsError).toBeNull();
+      expect(store.topics).toEqual(cached);
+    });
+
+    it("clears the strip of a failed read when a cached page opens", async () => {
+      const store = useBoardsStore();
+      store.selectedBoard = createMockBoard("board-1", "Board");
+      const cached = listOf([createMockTopic("topic-1", "Cached", "board-1")]);
+      mockGetTopics.mockResolvedValue({ data: cached, error: null });
+      await store.searchTopics({ number: 1 });
+
+      mockGetTopics.mockResolvedValue({
+        data: null,
+        error: { type: "", title: "", status: 500, traceId: "trace" },
+      });
+      await store.searchTopics({ number: 2 });
+      expect(store.topicsError).toBe("Не удалось загрузить топики");
+
+      await store.searchTopics({ number: 1 });
+
+      // The cached rows are shown, so the refusal of another page may not stand over them.
+      expect(store.topicsError).toBeNull();
+      expect(store.topicsLoading).toBe(false);
+      expect(store.topics).toEqual(cached);
+    });
   });
 
   // The reads that fill the strip take the refusal over; the pinned block refreshes do not.

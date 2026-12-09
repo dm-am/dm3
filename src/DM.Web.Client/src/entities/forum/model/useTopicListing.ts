@@ -116,8 +116,11 @@ async function readListing(
 
   const fresh = topicsCache.get(cacheKey);
   if (fresh) {
+    // The newest read owns the flags: an older one pending will not clear them.
     topics.value = fresh.data;
     attachedTopics.value = fresh.attached;
+    topicsLoading.value = false;
+    topicsError.value = null;
     return;
   }
 
