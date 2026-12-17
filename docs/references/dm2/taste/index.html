@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · DM2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Rubik+Mono+One&display=swap">
+<style>
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  :root {
+    --taste-ground: #ffffff;
+    --taste-paper: #edeceb;
+    --taste-step: #f9f9f9;
+    --taste-key: #eaeaea;
+    --taste-ink: #333333;
+    --taste-ink-soft: #999999;
+    --taste-link: #304060;
+    --taste-brown: #663300;
+    --taste-good: #339933;
+    --taste-line: #cccccc;
+    --taste-sans: "PT Sans", Arial, sans-serif;
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · DM2 (l.dm.am, guest view of the main page, a forum topic, a game page; captured 2026-12-17)
+Feels:  a game master's desk: crumpled paper top and bottom, a clean white sheet between, posts as cut-out cards, a typewritten ledger; no colour that means nothing
+Rules:  - Ink #333333 on #ffffff, links #304060, page titles #663300, good news #339933; no shadows, no gradients on surfaces
+        - Titles PT Sans 700 17px, caps, no rule or fill; menu 400 25/30 tracking 0.04em in #999999, plain text on the paper
+        - Corners 0 everywhere; 1px #cccccc dashed round posts and fields, solid on tables and keys; one bubble with radius 20
+        - Depth is flat steps only: #ffffff, #f9f9f9, #edeceb, #eaeaea; the paper strip at the top is the only texture
+        - Body 16px at normal leading (20px), meta 12px #999999; lists start with "- ", counters as (4/0), labels as [online]
+        - Hover and press: 0 change and 0ms transition; the cursor is the only signal
+Swaps:  Rubik Mono One stands in for the wedge-serif wordmark (the logo itself is not copied); the d20 is redrawn in CSS; PT Sans is open licence, loaded from Google Fonts
+        Paper texture, torn edge and card speckle are drawn in SVG and CSS, read by eye (≈). Dice strip, tag keys and stamp button are from the vibe notes, not captured as guest.
+        source.png is the reference: not committed, remove it before sharing
+Avoid:  rounded corners and shadows, colour without a meaning, bright blue underlined links, pills, icons where a word fits, centred body text
+-->
+
+<template id="source" data-name="Source · l.dm.am main page, first desktop screen" data-w="720">
+  <style>
+    :host { display: block; background: #fff; color: #333; font: 12px/16px var(--taste-sans); }
+    img { display: block; width: 720px; height: auto; }
+    p { margin: 0; padding: 8px 12px; color: #666; }
+  </style>
+  <img src="source.png" alt="Source screenshot of the DM2 main page">
+  <p>1440 x 900 px · https://l.dm.am/ · guest · 2026-12-17 · someone else's work, for comparison only</p>
+</template>
+
+<template id="palette" data-name="Palette · white sheet, grey steps, brown and navy ink" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 24px; }
+    .strip { display: flex; height: 96px; border: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 16px; margin-top: 18px; }
+    .keys i { display: block; width: 16px; height: 16px; margin-bottom: 6px; border: 1px solid var(--taste-line); }
+    .role { color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:56;background:#ffffff"></div><div style="flex:14;background:#edeceb"></div><div style="flex:8;background:#f9f9f9"></div><div style="flex:5;background:#eaeaea"></div><div style="flex:4;background:#ebe9da"></div><div style="flex:6;background:#304060"></div><div style="flex:4;background:#663300"></div><div style="flex:2;background:#339933"></div><div style="flex:1;background:#cccccc"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#ffffff"></i>#ffffff<div class="role">sheet, inputs · 56%</div></div>
+      <div><i style="background:#edeceb"></i>#edeceb<div class="role">post, comment card · 14%</div></div>
+      <div><i style="background:#f9f9f9"></i>#f9f9f9<div class="role">table cells, fields</div></div>
+      <div><i style="background:#eaeaea"></i>#eaeaea<div class="role">keys, table head</div></div>
+      <div><i style="background:#ebe9da"></i>#ebe9da<div class="role">review bubble only</div></div>
+      <div><i style="background:#304060"></i>#304060<div class="role">links, menu words</div></div>
+      <div><i style="background:#663300"></i>#663300<div class="role">page title, dice</div></div>
+      <div><i style="background:#339933"></i>#339933<div class="role">good: online, joining</div></div>
+      <div><i style="background:#cccccc"></i>#cccccc<div class="role">1px line, dashed or solid</div></div>
+      <div><i style="background:#333333"></i>#333333<div class="role">body ink</div></div>
+      <div><i style="background:#999999"></i>#999999<div class="role">meta, counters, menu</div></div>
+      <div><i style="background:#b0c4de"></i>#b0c4de<div class="role">quote bar</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · one humanist sans, two weights" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .card { padding: 24px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; }
+    .aa { font-size: 110px; line-height: .8; font-weight: 700; }
+    .set { font-size: 16px; line-height: 22px; color: var(--taste-ink); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 18px; border-top: 1px solid var(--taste-line); }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px dashed var(--taste-line); font-size: 17px; }
+    .weights span { font-size: 12px; font-weight: 400; color: var(--taste-ink-soft); }
+    .name { grid-column: 1 / -1; margin-top: 12px; font-size: 12px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ абвгдежзиклмнопрстуфхцчшщэюя 0123456789</div>
+    <div class="weights">
+      <div style="font-weight:400">Таверна полна народу <span>400 · body, lists, menu</span></div>
+      <div style="font-weight:700">ТАВЕРНА ПОЛНА НАРОДУ <span>700 · titles in caps, names, table head</span></div>
+      <div style="font:400 17px 'Rubik Mono One', serif">DM <span>wordmark only, stand-in</span></div>
+    </div>
+    <div class="name">PT Sans (open licence), used as is. Wordmark: heavy wedge serif, swapped for Rubik Mono One (Alfa Slab has no Cyrillic).</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · menu to meta" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 230px; align-items: baseline; gap: 20px; padding: 10px 24px; border-top: 1px dashed var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 24px; }
+    .row:last-child { padding-bottom: 24px; }
+    .label { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="row"><span style="font:400 25px/30px var(--taste-sans);letter-spacing:.04em;color:#999">Таверна Правила</span><span class="label">menu · 400 · 25/30 · 0.04em</span></div>
+  <div class="row"><span style="font:700 17px/20px var(--taste-sans);text-transform:uppercase;color:#663300">Хроники Забытых Королевств</span><span class="label">page title · 700 · 17/20 · 0, caps, #663300</span></div>
+  <div class="row"><span style="font:700 17px/20px var(--taste-sans);text-transform:uppercase;color:#999">Активные игры</span><span class="label">side title · 700 · 17/20 · 0, caps, #999</span></div>
+  <div class="row"><span style="font:700 16px/20px var(--taste-sans)">Лиара Тенебраум, Арагорн</span><span class="label">strong · 700 · 16/20 · 0</span></div>
+  <div class="row"><span style="font:400 16px/20px var(--taste-sans)">Отряд вошел в таверну и занял стол у окна.</span><span class="label">body · 400 · 16/20 · 0</span></div>
+  <div class="row"><span style="font:400 14px/18px var(--taste-sans)">Игроков: 120, онлайн: 7</span><span class="label">counters · 400 · 14/18 · 0</span></div>
+  <div class="row"><span style="font:400 13px/16px var(--taste-sans)">Фэнтези Мистика Детектив</span><span class="label">tags · 400 · 13/16 · 0</span></div>
+  <div class="row"><span style="font:400 12px/16px var(--taste-sans);color:#999">Автор: DungeonMaster | 17.12.2026 12:56</span><span class="label">meta · 400 · 12/16 · 0, #999</span></div>
+</template>
+
+<template id="signature" data-name="Signature · crumpled paper header over the white sheet" data-w="960">
+  <style>
+    :host { display: block; background: #fff; color: var(--taste-ink); font-family: var(--taste-sans); }
+    .paper { position: relative; height: 112px; background-color: #ecebea;
+      background-image: radial-gradient(circle at 20% 30%, rgba(110,105,100,.18) 0 1px, transparent 2px), radial-gradient(circle at 70% 60%, rgba(110,105,100,.14) 0 1px, transparent 2px), linear-gradient(100deg, rgba(255,255,255,.35), rgba(120,115,110,.12) 40%, rgba(255,255,255,.3) 70%); background-size: 7px 9px, 11px 7px, 180px 100%; }
+    .die { position: absolute; left: 34px; top: 12px; width: 58px; height: 62px; background: #3a3a3a; clip-path: polygon(50% 0, 96% 24%, 96% 74%, 50% 100%, 4% 74%, 4% 24%); display: grid; place-items: center; color: #ddd; font: 700 17px var(--taste-sans); }
+    .mark { position: absolute; left: 106px; top: 10px; font: 400 18px/24px 'Rubik Mono One', serif; color: #3a3a3a; }
+    .sub { position: absolute; left: 34px; top: 84px; font-size: 12px; }
+    .sub a { color: var(--taste-link); }
+    .menu { position: absolute; left: 340px; top: 12px; font: 400 25px/30px var(--taste-sans); letter-spacing: .04em; color: #999; display: flex; gap: 26px; }
+    .stat { position: absolute; right: 24px; top: 12px; font-size: 12px; line-height: 18px; }
+    .stat s { text-decoration: none; color: var(--taste-ink-soft); }
+    .sheet { display: grid; grid-template-columns: 260px 1fr; gap: 30px; padding: 26px 30px 30px; }
+    h2 { margin: 0 0 8px; font: 700 17px/20px var(--taste-sans); text-transform: uppercase; color: var(--taste-ink-soft); }
+    ul { list-style: none; margin: 0; padding: 0; font-size: 16px; line-height: 21px; }
+    li::before { content: "- "; color: var(--taste-ink-soft); }
+    li em { font-style: normal; color: var(--taste-ink-soft); }
+    li.on { color: var(--taste-good); }
+    li a { color: var(--taste-link); }
+    .main h1 { margin: 0 0 8px; font: 700 17px/20px var(--taste-sans); text-transform: uppercase; color: var(--taste-brown); }
+    .main p { margin: 0 0 10px; font-size: 16px; line-height: 20px; }
+    .post { background: #edeceb; border: 1px dashed var(--taste-line); padding: 12px 14px 8px; font-size: 16px; line-height: 20px; }
+    .post small { display: block; margin-top: 10px; font-size: 12px; color: var(--taste-ink-soft); }
+    .post small b { font-weight: 400; color: var(--taste-ink); }
+  </style>
+  <div class="paper" id="paper">
+    <div class="die">20</div>
+    <div class="mark">ХРОНИКИ<br>DM</div>
+    <div class="sub"><a>Вход</a> | <a>Регистрация</a></div>
+    <div class="menu"><span>Главная</span><span>Правила</span><span>Форум</span><span>Чат</span></div>
+    <div class="stat">Игроков: 120 <s>[+4]</s>, онлайн: 7<br>Игр: 14 <s>[+0]</s></div>
+  </div>
+  <div class="sheet">
+    <div>
+      <h2>Активные игры</h2>
+      <ul>
+        <li class="on">Хроники Забытых Королевств <em>(15/129)</em></li>
+        <li><a>Таверна "Полумесяц"</a> <em>(4/0)</em></li>
+        <li><a>[LS] Бесконечные сады</a> <em>(30/30)</em></li>
+        <li><b>Все активные игры</b></li>
+      </ul>
+    </div>
+    <div class="main">
+      <h1>Хроники Забытых Королевств | Описание игры</h1>
+      <p>Статус: идет игра. Мастер: DungeonMaster [online]</p>
+      <div class="post">Арагорн поднял кубок и оглядел зал. Лиара Тенебраум кивнула от камина.
+        <small><b>Player_One</b> [online] | 17.12.2026 12:56 | Ответить</small></div>
+    </div>
+  </div>
+</template>
+<script>taste.setup('signature', (root) => {
+  const el = root.getElementById('paper'); let pts = ['0 0', '100% 0'];
+  let s = 7;
+  const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let x = 100; x >= 0; x -= 1.4) pts.push(x + '% ' + (96 + r() * 4 - (x % 9 < 1 ? 4 : 0)) + '%');
+  el.style.clipPath = 'polygon(' + pts.join(',') + ')';
+  el.style.marginBottom = '-4px';
+})</script>
+
+<template id="button" data-name="Button · stamp, key and default, no state change" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 16px/20px var(--taste-sans); padding: 24px; }
+    .row { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+    .row small { width: 100%; font-size: 12px; color: var(--taste-ink-soft); }
+    .stamp { font: 700 13px/18px var(--taste-sans); color: var(--taste-ink); background: var(--taste-key); border: 1px dashed var(--taste-line); border-radius: 0; padding: 2px 12px; cursor: pointer; }
+    .stamp:focus-visible, .key:focus-visible, .plain:focus-visible { outline: 1px solid var(--taste-link); outline-offset: 1px; }
+    .key { font: 700 13px/18px var(--taste-sans); color: var(--taste-brown); background: var(--taste-key); border: 1px solid var(--taste-line); border-radius: 0; padding: 1px 6px; min-width: 28px; cursor: pointer; }
+    .tagkey { color: var(--taste-ink); font-weight: 400; }
+    .plain { font: 13.3333px/18px var(--taste-sans); color: var(--taste-ink); background: var(--taste-key); border: 1px solid var(--taste-ink-soft); border-radius: 0; padding: 1px 8px; cursor: pointer; }
+    input { font: 16px var(--taste-sans); border: 1px dashed var(--taste-line); background: var(--taste-ground); padding: 2px 6px; width: 90px; border-radius: 0; }
+  </style>
+  <div class="row"><small>stamp: bold word, grey, dashed</small><button class="stamp" type="button">Добавить</button><button class="stamp" type="button">Отправить</button></div>
+  <div class="row"><small>dice keys: square, solid, brown</small><button class="key" type="button">D4</button><button class="key" type="button">D6</button><button class="key" type="button">D8</button><button class="key" type="button">D20</button><input value="+ 0" aria-label="modifier"></div>
+  <div class="row"><small>tag keys: show their own effect</small><button class="key tagkey" type="button"><b>b</b></button><button class="key tagkey" type="button"><i>i</i></button><button class="key tagkey" type="button"><u>u</u></button><button class="key tagkey" type="button"><s>s</s></button><button class="key tagkey" type="button">code</button></div>
+  <div class="row"><small>plain form button of the site</small><button class="plain" type="button">Изменить</button></div>
+</template>
+
+<template id="menu-rows" data-name="Link · dash list with counters and labels" data-w="360">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 16px/21px var(--taste-sans); padding: 20px 24px; }
+    h2 { margin: 0 0 6px; font: 700 17px/20px var(--taste-sans); text-transform: uppercase; color: var(--taste-ink-soft); }
+    ul { list-style: none; margin: 0 0 18px; padding: 0; }
+    li { padding-left: 9px; text-indent: -9px; }
+    li::before { content: "- "; color: var(--taste-ink-soft); }
+    a { color: var(--taste-link); cursor: pointer; text-decoration: none; }
+    a:focus-visible { outline: 1px solid var(--taste-link); }
+    em { font-style: normal; color: var(--taste-ink-soft); }
+    .good { color: var(--taste-good); }
+    .pages a { margin-right: 8px; }
+    .cur { border: 2px solid #3f78a8; padding: 0 3px; }
+  </style>
+  <h2>Форум</h2>
+  <ul>
+    <li><a>Для новичков</a> <em>(3975)</em></li>
+    <li><a>Набор игроков/поиск мастера</a> <em>(43610)</em></li>
+    <li><a>Под столом</a> <em>(21720)</em></li>
+    <li><a><b>Все активные блоги</b></a></li>
+  </ul>
+  <h2>Набор игроков</h2>
+  <ul>
+    <li><a class="good">[SWADE] Player_One</a></li>
+    <li><a>Таверна "Полумесяц"</a> <em>[offline]</em></li>
+  </ul>
+  <div class="pages"><a>1</a><a>2</a><a>3</a><a class="cur">4</a></div>
+</template>
+
+<template id="post" data-name="Post · cut-out card with quote and footer" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 16px/20px var(--taste-sans); padding: 24px; }
+    .card { background: #edeceb; border: 1px dashed var(--taste-line); padding: 12px 12px 8px; }
+    .quote { background: #e6e6e5; border-left: 10px solid #b0c4de; padding: 4px 10px; margin-bottom: 8px; }
+    p { margin: 0 0 8px; }
+    .foot { display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); }
+    .foot b { font-weight: 400; color: var(--taste-ink); }
+    .foot a { color: var(--taste-link); }
+    .bubble { margin-top: 16px; background: #ebe9da; border-radius: 20px; padding: 14px 18px; position: relative; }
+    .bubble::after { content: ""; position: absolute; right: 18px; bottom: -10px; border: 10px solid transparent; border-top-color: #ebe9da; border-bottom: 0; }
+  </style>
+  <div class="card">
+    <div class="quote">Лиара, ты видела, кто вошел в зал?</div>
+    <p>Видела. Арагорн, держи руку у рукояти, но не вынимай клинок.</p>
+    <div class="foot"><span>Автор: <b>TestUser</b> <span style="color:#339933">[online]</span>, 17.12.2026 12:56</span><span>+2 | <a>Ответить</a></span></div>
+  </div>
+  <div class="bubble">Сайт похож на старую тетрадь мастера, и это приятно.</div>
+</template>
+
+<template id="ledger" data-name="Table · ledger of players" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 16px/20px var(--taste-sans); padding: 24px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid var(--taste-line); padding: 2px 5px; text-align: center; }
+    th { background: var(--taste-key); font-weight: 700; }
+    td { background: var(--taste-step); }
+    .g { color: var(--taste-good); }
+    .off { color: var(--taste-line); }
+    b.g { font-weight: 700; }
+    h3 { margin: 16px 0 6px; text-align: center; font: 700 16px/20px var(--taste-sans); }
+  </style>
+  <table>
+    <tr><th>#</th><th>Игрок</th><th>Рейтинг</th><th>Присутствие</th><th>Персонаж</th><th>Ходов</th><th>Статус</th></tr>
+    <tr><td>1</td><td>Player_One</td><td><b class="g">1765</b>/11374</td><td class="off">offline</td><td>Лиара Тенебраум</td><td>12</td><td class="g">В игре</td></tr>
+    <tr><td>2</td><td>TestUser</td><td>n/a</td><td>online</td><td>Арагорн</td><td>7</td><td class="g">В игре</td></tr>
+  </table>
+  <h3>Персонажи мастера</h3>
+  <table><tr><th>#</th><th>Игрок</th><th>Персонаж</th><th>Ходов</th></tr><tr><td>1</td><td>DungeonMaster</td><td>Хозяин таверны</td><td>0</td></tr></table>
+</template>
+
+<template id="application" data-name="Application · settings card in the same language" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 16px/20px var(--taste-sans); padding: 24px; }
+    .folder { background: #f5f5dc; border: 1px dashed var(--taste-line); padding: 0 14px 12px; margin-top: 14px; position: relative; }
+    .tab { position: absolute; top: -17px; left: 12px; background: #f5f5dc; border: 1px dashed var(--taste-line); border-bottom: 0; padding: 0 10px; font: 700 13px/17px var(--taste-sans); text-transform: uppercase; color: var(--taste-brown); }
+    h1 { margin: 0 0 12px; font: 700 17px/20px var(--taste-sans); text-transform: uppercase; color: var(--taste-brown); }
+    label { display: block; margin: 12px 0 2px; font-weight: 700; }
+    input, textarea { font: 16px/20px var(--taste-sans); border: 1px dashed var(--taste-line); border-radius: 0; background: var(--taste-step); padding: 3px 6px; width: 100%; box-sizing: border-box; color: var(--taste-ink); }
+    input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 1px solid var(--taste-link); }
+    .hint { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); margin-top: 2px; }
+    .row { display: flex; gap: 10px; margin-top: 14px; }
+    button { font: 700 13px/18px var(--taste-sans); color: var(--taste-ink); background: var(--taste-key); border: 1px dashed var(--taste-line); border-radius: 0; padding: 2px 12px; cursor: pointer; }
+    .chk { font-weight: 400; display: flex; gap: 6px; align-items: center; }
+  </style>
+  <h1>Настройки игры | Хроники Забытых Королевств</h1>
+  <label for="a">Название игры</label>
+  <input id="a" value="Хроники Забытых Королевств">
+  <div class="hint">От 1 до 50 знаков. Видно всем на главной.</div>
+  <label for="b">Описание</label>
+  <textarea id="b" rows="3">Таверна "Полумесяц" ждет героев. Мастер DungeonMaster ведет партию.</textarea>
+  <label class="chk"><input type="checkbox" checked style="width:auto"> Поддержка кубика</label>
+  <div class="folder"><span class="tab">Мастеру</span><div style="padding-top:14px">Читатели: Player_One, TestUser</div></div>
+  <div class="row"><button type="button">Сохранить</button><button type="button">Отмена</button></div>
+</template>
+</body>
+</html>
