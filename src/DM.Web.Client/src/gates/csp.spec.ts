@@ -14,6 +14,7 @@ import { describe, it, expect } from "vitest";
 import { createHash } from "crypto";
 import { readFileSync } from "fs";
 import { join } from "path";
+import { SITE_ADDRESSES } from "@/shared/config/site";
 import { CLIENT_SRC } from "@/shared/lib/testing/sourceTree";
 
 // src -> client root, where index.html and nginx.conf live side by side
@@ -84,5 +85,14 @@ describe("Content-Security-Policy of the document", () => {
     expect(connectSrc).toContain("'self'");
     expect(connectSrc).not.toMatch(/\sws:/);
     expect(connectSrc).not.toMatch(/\swss:/);
+  });
+
+  it("lets the page ask the addresses of the site, and no other host", () => {
+    // The check of an address is a request to its favicon. dm.am forwards to
+    // l.dm.am until the move, and a redirect is matched against the list too.
+    const hosts = policyDirective("connect-src").split(/\s+/).slice(2);
+    const own = SITE_ADDRESSES.map((address) => `https://${address.host}`);
+
+    expect(hosts).toEqual([...own, "https://l.dm.am"]);
   });
 });
