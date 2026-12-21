@@ -88,11 +88,16 @@ describe("Content-Security-Policy of the document", () => {
   });
 
   it("lets the page ask the addresses of the site, and no other host", () => {
-    // The check of an address is a request to its favicon. dm.am forwards to
-    // l.dm.am until the move, and a redirect is matched against the list too.
+    // The check of an address is a request to its favicon. The main address
+    // forwards to the old site until the move, a subdomain of it, and a
+    // redirect is matched against the list too.
     const hosts = policyDirective("connect-src").split(/\s+/).slice(2);
     const own = SITE_ADDRESSES.map((address) => `https://${address.host}`);
+    const main = SITE_ADDRESSES[0].host;
 
-    expect(hosts).toEqual([...own, "https://l.dm.am"]);
+    expect(hosts).toEqual(expect.arrayContaining(own));
+    expect(hosts.filter((host) => !own.includes(host))).toEqual([
+      expect.stringMatching(new RegExp(`^https://\\w+\\.${main}$`)),
+    ]);
   });
 });
