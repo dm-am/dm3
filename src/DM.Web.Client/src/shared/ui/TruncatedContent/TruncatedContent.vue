@@ -45,6 +45,10 @@ interface LineSnap {
 
 // null without measurable text (media alone, or no layout in a test): the raw budget applies.
 const lineSnap = ref<LineSnap | null>(null);
+// The content-box width lineSnap was measured at: a window resize that leaves it has nothing to rewrap.
+let measuredWidth = 0;
+// Set by the first measure that truncates, for good: the block may fit at one width and overflow at the next.
+let followsWindow = false;
 
 const snappedMaxHeight = computed(() => {
   const snap = lineSnap.value;
@@ -82,7 +86,9 @@ function measureLineSnap(): void {
     return;
   }
   const budget = props.maxHeight;
-  const elTop = el.getBoundingClientRect().top;
+  const box = el.getBoundingClientRect();
+  measuredWidth = box.width;
+  const elTop = box.top;
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   let clamp = 0;
   let firstOverflowBottom = Infinity;
@@ -109,24 +115,25 @@ function measureLineSnap(): void {
   lineSnap.value = clamp > 0 ? { clamp, firstOverflowBottom } : null;
 }
 
-/** Measures first, then re-checks: the composable's own first check ran before this callback. */
-function handleContentMounted(el: HTMLElement): void {
+/** Measures first, then re-checks; nothing for a block that never truncates. */
+function measure(): void {
+  if (!props.truncatable) return;
   measureLineSnap();
   checkOverflow();
+  if (needsTruncation.value) followsWindow = true;
+}
+
+/** The composable's own first check ran before this callback, so it measures and re-checks. */
+function handleContentMounted(el: HTMLElement): void {
+  measure();
   props.onContentMounted?.(el);
   // A web font swapped in after mount reflows the lines.
-  document.fonts?.ready.then(() => {
-    measureLineSnap();
-    checkOverflow();
-  });
+  document.fonts?.ready.then(() => measure());
 }
 
 // The content or the budget changed (GamePost resizes its budget by a ResizeObserver).
 watch([() => props.watchKey, () => props.maxHeight], () => {
-  nextTick(() => {
-    measureLineSnap();
-    checkOverflow();
-  });
+  nextTick(measure);
 });
 
 const isCollapsed = computed(() => needsTruncation.value && !isExpanded.value);
@@ -134,6 +141,57 @@ const isCollapsed = computed(() => needsTruncation.value && !isExpanded.value);
 // Written only by toggleExpand and onTransitionEnd: a watch resetting it would overwrite the animation's
 // target before Vue applies it. null leaves it to contentStyle, "none" releases it after an expand.
 const overrideMaxHeight = ref<string | null>(null);
+
+// A window resize rewraps the lines (maximize, devtools, zoom), and the clamp measured at the old width then
+// runs through a line. The window and not the element: in a list with overflow-y: auto the clamp can toggle
+// the list's scrollbar, which changes the block's width but never the window's, so the clamp cannot feed
+// back into its own width. The known limit: a line stays cut until the next resize if such a scrollbar comes
+// or goes after the measure.
+let resizeFrame = 0;
+let remeasureAfterTransition = false;
+
+// Pictures, videos and frames: the collapsed-only shrink rule resizes them, so line boxes measured at a new
+// width do not describe the collapsed layout. A block with any of them keeps the clamp of its last measure.
+function hasMedia(el: HTMLElement): boolean {
+  return el.querySelector("img, video, iframe") !== null;
+}
+
+// One measure per frame however many events arrive, with the layout of that frame.
+function onWindowResize(): void {
+  if (resizeFrame) return;
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = 0;
+    remeasureAfterResize();
+  });
+}
+
+// A block that fitted from the start stays in full: a resize must not hide what the reader sees.
+function remeasureAfterResize(): void {
+  const el = contentRef.value;
+  if (!el?.isConnected || !followsWindow || hasMedia(el)) return;
+  // Exact and sub-pixel: at browser zoom the width moves by fractions of a px and rewraps the lines. Width 0
+  // is a hidden block with no layout to measure.
+  const width = el.getBoundingClientRect().width;
+  if (width === 0 || width === measuredWidth) return;
+  // Mid-animation a text that now fits would lose its overflow: hidden and spill out: measured at the end.
+  const max = overrideMaxHeight.value;
+  if (max !== null && max !== "none") remeasureAfterTransition = true;
+  else measure();
+}
+
+watch(
+  () => props.truncatable,
+  (on) => {
+    if (on) window.addEventListener("resize", onWindowResize);
+    else window.removeEventListener("resize", onWindowResize);
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  window.removeEventListener("resize", onWindowResize);
+  cancelAnimationFrame(resizeFrame);
+});
 
 // A pure function of state: measurements enter only through lineSnap.
 const contentStyle = computed(() => {
@@ -203,6 +261,10 @@ function onTransitionEnd(e: TransitionEvent) {
     overrideMaxHeight.value = "none";
   } else {
     overrideMaxHeight.value = null;
+  }
+  if (remeasureAfterTransition) {
+    remeasureAfterTransition = false;
+    nextTick(remeasureAfterResize);
   }
   // Fires for bulk animations too: refresh the aggregate state, never clear the pending action.
   refreshExpandableStates();
