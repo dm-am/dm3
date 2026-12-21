@@ -12,6 +12,9 @@ import { collapseRepeated, REPEATED } from "./api-volatile.mjs";
 const AUTH = env("VISUAL_AUTH");
 const EPOCH = env("VISUAL_EPOCH");
 const THEME = process.env.VISUAL_THEME === "dark" ? "dark" : "light";
+// The client reads the stored theme only as its own values ("Dark", "Light"); a lowercase value is ignored,
+// and a signed-in account's theme then wins over the run's theme.
+const STORED_THEME = THEME === "dark" ? "Dark" : "Light";
 
 /** Hosts the page may reach: the build and the stack. Nothing on the internet. */
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//;
@@ -82,7 +85,7 @@ async function open(browser: Browser, state: State) {
         localStorage.setItem(key, value);
     },
     {
-      dm_theme: THEME,
+      dm_theme: STORED_THEME,
       // The browser's zone is not the account's, and the interface asks once
       // per device whether to align them; answered here, so the question is a
       // state of its own instead of a toast over every other.
