@@ -18,11 +18,10 @@ Independent tasks may start together. Start a dependent task after every prerequ
 1. Create or reuse a branch and worktree for the task. Start independent work from the latest default branch and dependent work from its reviewed prerequisite or stacked base.
 2. Write the code. For a logic change go red first, one vertical slice at a time: write the test for the next behavior, run it and see it fail for the reason it names, then write only enough code to pass it. Refactor once green. Keep the red run: it is part of the proof.
 3. Use `/test` to prove the task works, affected failures are handled, and refactors preserve behavior.
-4. Commit and push the changes.
-5. Create or update one pull request on GitHub. Include a short summary and the current proof, then mark it ready for review.
-6. Move the ticket to the repository's review state, such as `In Review` or `Review`, when possible.
-7. Use `/review` with a fresh subagent that did not write the code.
-8. Fix valid problems, then repeat `/test` and `/review`. Commit and push every reviewed fix before continuing.
+4. An agent leaves the change in the working tree and names its files: the main session commits by file names.
+5. The main session pushes the branch and creates or updates one pull request on GitHub, by the owner's word. The body lists the changes from the diff.
+6. Use `/review` with a fresh subagent that did not write the code, when the change alters logic, module boundaries, interfaces, access, data or security. Text, configuration, a constant and style are proven by `/test`.
+7. Fix valid problems, then repeat the proof of what the fix touched.
 
 ## Phase 2: Pass the automated checks
 
@@ -30,12 +29,11 @@ Independent tasks may start together. Start a dependent task after every prerequ
 2. Fix failures caused by your changes and valid review findings.
 3. If a fix needs a product or technical decision that the task does not contain, stop that task and report the missing decision.
 4. After changing code, repeat `/test` and `/review`.
-5. If you changed code, commit and push it. Update the pull request summary and proof when needed.
+5. If the code changed, the main session commits and pushes it and updates the pull request.
 6. Reply to every automated review finding. Say what you changed or why you made no change. Resolve the thread when it is fully addressed.
 7. Wait for the automated checks again.
 8. Repeat until all available checks pass and the automated review has no unresolved findings.
-9. Update the ticket with final proof and the pull request link when possible. Keep it in the repository's review state while the pull request is open.
 
-If the user asked you to merge the pull requests, merge them in dependency order after their automated checks pass, the final `/review` verdict is `Approve`, required approvals are present, and no review thread is unresolved. Explicitly naming `/codex-issue-coordinator`, or explicitly telling its coordinator that agents may merge, is a merge request for only the issues in its supplied batch. Automatic skill selection is not merge authority. After each prerequisite merges, retarget its dependents to the default branch, update them to that base, and repeat `/test`, `/review`, CI, and automated review before merging them. Never bypass repository rules. Wait until GitHub reports each pull request as merged before marking its ticket complete when possible. Otherwise, leave it open.
+If the user asked you to merge the pull requests, merge them in dependency order after their automated checks pass, the final `/review` verdict is `Approve`, required approvals are present, and no review thread is unresolved. Automatic skill selection is not merge authority. After each prerequisite merges, retarget its dependents to the default branch, update them to that base, and repeat `/test`, `/review`, CI, and automated review before merging them. Never bypass repository rules.
 
-Continue with every task that can make progress. Stop when every task has a pull request with all available checks passing and no unresolved automated review findings. When merge was requested, stop only after every in-scope pull request is merged and its ticket is complete when possible. If no remaining task can move forward, explain what is needed.
+Continue with every task that can make progress. Stop when every task has a pull request with all available checks passing and no unresolved automated review findings. When merge was requested, stop only after every in-scope pull request is merged. If no remaining task can move forward, explain what is needed.

@@ -1,12 +1,6 @@
 {
   "version": 1,
   "skills": {
-    "architecture": {
-      "source": "owainlewis/blueprint",
-      "sourceType": "github",
-      "skillPath": "skills/architecture/SKILL.md",
-      "computedHash": "3263f2ab50543bc7da1ef3f9ef0af45984d1874039066e390f2eceb9f179c3c9"
-    },
     "architecture-review": {
       "source": "owainlewis/blueprint",
       "sourceType": "github",
@@ -19,41 +13,17 @@
       "skillPath": "skills/design/SKILL.md",
       "computedHash": "65490aa5677c22177f6d8b2f4c4dea458374464b5f6cb9fe2b6ba40b2f4b61fe"
     },
-    "grilling": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "skillPath": "skills/productivity/grilling/SKILL.md",
-      "ref": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d"
-    },
-    "improve": {
-      "source": "owainlewis/blueprint",
-      "sourceType": "github",
-      "skillPath": "skills/improve/SKILL.md",
-      "computedHash": "a7f5545a5f116989bd2adc55fd5cc52cb75e368bfe73d6d002ec5c58ee2e86d9"
-    },
     "plan": {
       "source": "owainlewis/blueprint",
       "sourceType": "github",
       "skillPath": "skills/plan/SKILL.md",
       "computedHash": "e78f9826f31a2d5fbf175b0a5e8cd9631952577c3fb6a333bf6b0e4be640b0a2"
     },
-    "prototype": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/prototype/SKILL.md",
-      "ref": "4ae2317ddb22b046e26455e4f9c9b3aaaf62212d"
-    },
     "review": {
       "source": "owainlewis/blueprint",
       "sourceType": "github",
       "skillPath": "skills/review/SKILL.md",
       "computedHash": "1b334efe33d27d95700a990d4ee37b2979c717c858a2612807fbda3b2d61f552"
-    },
-    "show-me": {
-      "source": "humanlayer/skills",
-      "sourceType": "github",
-      "skillPath": "plugins/show-me/skills/show-me/SKILL.md",
-      "ref": "4d69d20f6e9b57b4fcf0d501ccfb1be961f0f329"
     },
     "task-to-pr": {
       "source": "owainlewis/blueprint",

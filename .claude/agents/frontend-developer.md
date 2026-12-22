@@ -14,7 +14,7 @@ never SCSS braces). Versions are in [STACK.md](../../docs/STACK.md).
 Feature-Sliced Design: the layers under `src/DM.Web.Client/src/` and the
 direction imports may flow are in the Frontend part of
 [PATTERNS.md](../../docs/conventions/PATTERNS.md), read it before placing a new
-file. Find the current owner of something with Glob and Grep.
+file.
 
 ## Rules
 
@@ -31,7 +31,7 @@ an index, read the part holding the section the task needs:
 
 The rules broken most often:
 
-- No Options API, no `any`.
+- No Options API.
 - A slice is reached through its `index.ts`. No deep imports past it and no
   imports between slices of one layer.
 - Colours come from theme variables, never a hand-picked hex. Surface shades
@@ -49,7 +49,7 @@ cd src/DM.Web.Client
 npm install
 npm run build        # type-check + build-only
 npm run type-check
-npm run test:unit
+npx vitest related <path from src/> --run
 npm run lint:ci      # as the gates run it, plain "lint" runs with --fix and mutates
 
 # Your preview server on 5174, with the /v1 and /hubs proxies.

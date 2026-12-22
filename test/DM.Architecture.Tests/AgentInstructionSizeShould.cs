@@ -38,23 +38,18 @@ public class AgentInstructionSizeShould
 
     private static readonly Recorded[] Register =
     [
-        new(".claude/CLAUDE.md", 3817),
+        new(".claude/CLAUDE.md", 3797),
         new(".claude/agents/branch-worker.md", 381),
-        new(".claude/agents/code-reviewer.md", 3772),
-        new(".claude/agents/debugger.md", 1696),
-        new(".claude/agents/frontend-developer.md", 2683),
+        new(".claude/agents/code-reviewer.md", 3770),
+        new(".claude/agents/debugger.md", 1529),
+        new(".claude/agents/frontend-developer.md", 2641),
         new(".claude/skills/architecture-review/SKILL.md", 4615),
-        new(".claude/skills/architecture/SKILL.md", 5594),
-        new(".claude/skills/design/SKILL.md", 6494),
-        new(".claude/skills/grilling/SKILL.md", 2077),
-        new(".claude/skills/improve/SKILL.md", 1432),
-        new(".claude/skills/plan/SKILL.md", 5660),
-        new(".claude/skills/prototype/SKILL.md", 2931),
-        new(".claude/skills/refactor-in-bounds/SKILL.md", 7520),
+        new(".claude/skills/design/SKILL.md", 6413),
+        new(".claude/skills/plan/SKILL.md", 5521),
+        new(".claude/skills/refactor-in-bounds/SKILL.md", 7517),
         new(".claude/skills/review/SKILL.md", 7221),
-        new(".claude/skills/show-me/SKILL.md", 3328),
-        new(".claude/skills/task-to-pr/SKILL.md", 4263),
-        new(".claude/skills/test/SKILL.md", 2237),
+        new(".claude/skills/task-to-pr/SKILL.md", 3879),
+        new(".claude/skills/test/SKILL.md", 2231),
     ];
 
     [Fact]

@@ -1,6 +1,6 @@
 ---
 name: debugger
-description: Debugs DM3 issues - EF Core, the queue, SignalR, Vue 3. Use for errors, test failures, and performance issues.
+description: Finds the cause of a DM3 failure that is not in the change at hand - the stand, the queue, SignalR, an EF Core translation, a slow query. A red test of the current task is fixed where the task is.
 tools: Read, Write, Edit, Bash, Glob, Grep
 effort: medium
 ---
@@ -11,24 +11,14 @@ prove it by the run that failed. The parts of the system and how they talk:
 
 ## The stand is the owner's
 
-Read from it, and restart, reset or reseed nothing. `dm.ps1 reset` is
-`compose down -v`: Postgres comes back empty and every account, game and post
-on it is gone. If a diagnosis needs a clean database, say so and let the owner
-run it.
+A hook refuses `docker` and `dm.ps1` to an agent. Name in the answer the log you
+need (dm-api, dm-migration, dm-pg, dm-notification-worker, dm-mail-worker) or the
+state of the stand, and the main session reads it. A clean database is the
+owner's to ask for: a reset empties Postgres.
 
 ## Commands
 
 ```bash
-# Container logs
-docker logs dm-api --tail 100
-docker logs dm-migration --tail 50
-docker logs dm-pg --tail 50
-docker logs dm-notification-worker --tail 50
-docker logs dm-mail-worker --tail 50
-
-# Service status, docker and host processes
-powershell -File .\scripts\dm.ps1 status
-
 # Tests: the solution, or one project by path
 dotnet test --solution DM.sln
 dotnet test --project test/DM.Domain.Game.Tests
@@ -40,9 +30,9 @@ project where it takes one.
 
 ## Where to look
 
-Find files with Glob and Grep, settings by
-[CONFIGURATION.md](../../docs/references/CONFIGURATION.md). Schema not applied: the one-shot `dm-migration` container migrates before the
-API starts, read its log. Schema changes follow
+Settings are in [CONFIGURATION.md](../../docs/references/CONFIGURATION.md). Schema
+not applied: the one-shot `dm-migration` container migrates before the API starts,
+its log says why. Schema changes follow
 [DATA_STORAGE.md](../../docs/conventions/DATA_STORAGE.md#миграции).
 
 ## Report

@@ -15,8 +15,8 @@ argument-hint: "<task, acceptance criteria, diff, branch, PR, URL, or flow>"
 4. Add or update focused tests where proof is missing. Assertions should fail when the changed behavior breaks. For a logic change the test is written and seen red before the code that passes it, one behavior at a time. A test never seen red proves nothing.
 5. Assert behavior a user or caller can observe unless the test targets a documented internal contract. Keep setup and assertions no more complex than the scenario.
 6. Run the narrowest checks that exercise the changed behavior and affected interfaces. Run wider checks when shared behavior or interfaces changed.
-7. When browser-rendered behavior changes, start the documented app and check the required flows and affected failures in a real browser.
-   - Check desktop and mobile when layout or responsive styles changed.
+7. When browser-rendered behavior changes, check the required flows and affected failures in a real browser, an agent in headless Playwright.
+   - Check the widths the task names when the layout changed.
    - Check keyboard use when interactions changed.
    - Check console errors and failed requests during every flow.
    - Capture evidence. Reading source is not browser proof.
