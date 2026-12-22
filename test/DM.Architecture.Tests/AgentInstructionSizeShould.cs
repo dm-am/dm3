@@ -38,7 +38,7 @@ public class AgentInstructionSizeShould
 
     private static readonly Recorded[] Register =
     [
-        new(".claude/CLAUDE.md", 3826),
+        new(".claude/CLAUDE.md", 3817),
         new(".claude/agents/branch-worker.md", 381),
         new(".claude/agents/code-reviewer.md", 3772),
         new(".claude/agents/debugger.md", 1696),
