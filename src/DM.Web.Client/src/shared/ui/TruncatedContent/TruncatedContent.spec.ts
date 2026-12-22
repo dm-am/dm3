@@ -55,6 +55,29 @@ function grid(count: number, lineHeight: number, start = 0): Line[] {
   }));
 }
 
+function toRects(lines: Line[]): DOMRectList {
+  return lines.map((l) => ({
+    top: l.bottom - (l.height ?? 20),
+    bottom: l.bottom,
+    height: l.height ?? 20,
+    width: 120,
+  })) as unknown as DOMRectList;
+}
+
+/** Feeds the line boxes every later measurement reads; returns the spy. */
+function setLines(lines: Line[]) {
+  const rects = toRects(lines);
+  const getClientRects = vi.fn(() => rects);
+  Range.prototype.getClientRects = getClientRects;
+  return getClientRects;
+}
+
+/** The layout width of the content box: jsdom has none, and its rects sit at top 0. */
+function setWidth(el: HTMLElement, width: number): void {
+  el.getBoundingClientRect = () =>
+    ({ top: 0, bottom: 0, left: 0, right: width, width, height: 0 }) as DOMRect;
+}
+
 interface MountOptions {
   /** Mocked natural content height (jsdom performs no layout). */
   scrollHeight: number;
@@ -62,33 +85,57 @@ interface MountOptions {
    * text (media-only / no layout) — the raw budget applies. */
   lines: Line[];
   maxHeight?: number;
+  truncatable?: boolean;
+  slot?: string;
+  /** The content box width; given, the block is attached to the document, as a window resize skips a
+   * detached one. */
+  width?: number;
 }
+
+// Unmounted after each test: a block left mounted keeps answering the resize events of the next ones.
+const mounted: ReturnType<typeof mount>[] = [];
+afterEach(() => {
+  mounted.splice(0).forEach((w) => w.unmount());
+});
 
 async function mountTruncated({
   scrollHeight,
   lines,
   maxHeight = 150,
+  truncatable = true,
+  slot = `<div>line-snapped content</div>`,
+  width,
 }: MountOptions) {
-  const rects = lines.map((l) => ({
-    top: l.bottom - (l.height ?? 20),
-    bottom: l.bottom,
-    height: l.height ?? 20,
-    width: 120,
-  })) as unknown as DOMRectList;
   // Set BEFORE mount — the line measurement runs during mount's nextTick.
-  Range.prototype.getClientRects = function () {
-    return rects;
-  };
+  const getClientRects = setLines(lines);
 
   const wrapper = mount(TruncatedContent, {
-    props: { truncatable: true, maxHeight },
-    slots: { default: `<div>line-snapped content</div>` },
+    props: { truncatable, maxHeight },
+    slots: { default: slot },
+    attachTo: width === undefined ? undefined : document.body,
   });
+  mounted.push(wrapper);
   const content = wrapper.find(".truncated-content").element as HTMLElement;
   mockScrollHeight(content, scrollHeight);
+  if (width !== undefined) setWidth(content, width);
   await flushPromises();
   await nextTick();
-  return { wrapper, content };
+  return { wrapper, content, getClientRects };
+}
+
+async function endTransition(content: HTMLElement): Promise<void> {
+  const end = new Event("transitionend");
+  Object.defineProperty(end, "propertyName", { value: "max-height" });
+  content.dispatchEvent(end);
+  await flushPromises();
+  await nextTick();
+}
+
+/** The handle the component registered last, as "Свернуть все" calls it. */
+function lastHandle() {
+  const handle = registerExpandableMock.mock.calls.at(-1)?.[0];
+  expect(handle).toBeDefined();
+  return handle;
 }
 
 function expandButton(wrapper: ReturnType<typeof mount>) {
@@ -198,19 +245,331 @@ describe("TruncatedContent line-box snapping", () => {
     expect(expandButton(wrapper).exists()).toBe(false);
 
     // End of the expand transition releases the constraint entirely.
-    const expandEnd = new Event("transitionend");
-    Object.defineProperty(expandEnd, "propertyName", { value: "max-height" });
-    content.dispatchEvent(expandEnd);
-    await nextTick();
+    await endTransition(content);
     expect(content.style.maxHeight).toBe("none");
 
     // Collapse (via the expand-all registry handle, as ScrollNav does):
     // the animation target is the SNAPPED clamp, not the raw budget.
-    const handle = registerExpandableMock.mock.calls.at(-1)?.[0];
-    expect(handle).toBeDefined();
-    handle?.collapse();
+    lastHandle()?.collapse();
     await flushPromises();
     await nextTick();
     expect(content.style.maxHeight).toBe("140px");
+  });
+});
+
+// A window resize after load (maximize, devtools, zoom) rewraps the text, and the clamp measured at the
+// old width runs through a line. The window and not the element: a scrollbar the clamp toggles in a
+// scrolling list changes the block's width but never the window's.
+describe("TruncatedContent after a window resize", () => {
+  const NARROW = 608;
+  const WIDE = 1162;
+  // The wider layout: one paragraph line fewer moves the later lines up by 20, so their bottoms are 108,
+  // 128, 148 and the 140px clamp of the narrow layout runs through the 128-148 line.
+  const wideLines: Line[] = [
+    ...grid(5, 20),
+    { bottom: 108 },
+    { bottom: 128 },
+    { bottom: 148 },
+    { bottom: 168 },
+  ];
+
+  const mountAt = (width: number, more: Partial<MountOptions> = {}) =>
+    mountTruncated({ scrollHeight: 400, lines: grid(20, 20), width, ...more });
+
+  async function resizeWindow(): Promise<void> {
+    window.dispatchEvent(new Event("resize"));
+    await new Promise((r) => requestAnimationFrame(r));
+    await flushPromises();
+    await nextTick();
+  }
+
+  /** The text rewraps to `lines` at `width`, then the window resize event fires. */
+  async function rewrap(content: HTMLElement, width: number, lines: Line[]) {
+    const getClientRects = setLines(lines);
+    setWidth(content, width);
+    await resizeWindow();
+    return getClientRects;
+  }
+
+  it("re-snaps a collapsed text block to the new line boxes", async () => {
+    const { content } = await mountAt(NARROW);
+    expect(content.style.maxHeight).toBe("140px");
+
+    await rewrap(content, WIDE, wideLines);
+
+    expect(content.style.maxHeight).toBe("148px");
+  });
+
+  // At browser zoom the width moves by fractions of a px and still rewraps a line.
+  it("re-snaps on a sub-pixel width change", async () => {
+    const { content } = await mountAt(608.4);
+
+    await rewrap(content, 607.6, wideLines);
+
+    expect(content.style.maxHeight).toBe("148px");
+  });
+
+  it("measures once per frame however many resize events arrive", async () => {
+    const { content } = await mountAt(NARROW);
+    const getClientRects = setLines(wideLines);
+    const request = vi.spyOn(globalThis, "requestAnimationFrame");
+    try {
+      // A dragged window edge: another width at every event.
+      for (let i = 4; i >= 0; i--) {
+        setWidth(content, WIDE - i);
+        window.dispatchEvent(new Event("resize"));
+      }
+      expect(request).toHaveBeenCalledTimes(1);
+    } finally {
+      request.mockRestore();
+    }
+    await new Promise((r) => requestAnimationFrame(r));
+    await nextTick();
+
+    // One text node, so one range read per measurement.
+    expect(getClientRects).toHaveBeenCalledTimes(1);
+    expect(content.style.maxHeight).toBe("148px");
+  });
+
+  // The block's own scrollbar in an overflow-y: auto list: its width changes, the window's does not.
+  it("does not re-measure on a width change without a window resize", async () => {
+    const observer = vi.fn();
+    vi.stubGlobal("ResizeObserver", observer);
+    try {
+      const { content } = await mountAt(NARROW);
+      const getClientRects = setLines(wideLines);
+      setWidth(content, 594);
+      await new Promise((r) => requestAnimationFrame(r));
+      await flushPromises();
+
+      expect(observer).not.toHaveBeenCalled();
+      expect(getClientRects).not.toHaveBeenCalled();
+      expect(content.style.maxHeight).toBe("140px");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not re-measure when the width is the measured one", async () => {
+    const { content } = await mountAt(NARROW);
+
+    const getClientRects = await rewrap(content, NARROW, wideLines);
+
+    expect(getClientRects).not.toHaveBeenCalled();
+    expect(content.style.maxHeight).toBe("140px");
+  });
+
+  // A hidden block (display: none, a closed tab) has no layout to measure.
+  it("skips a block of width 0 and keeps its measured width", async () => {
+    const { content } = await mountAt(NARROW);
+
+    const atZero = await rewrap(content, 0, wideLines);
+    expect(atZero).not.toHaveBeenCalled();
+    expect(content.style.maxHeight).toBe("140px");
+
+    // Back at the measured width: nothing rewrapped, so nothing to measure.
+    const back = await rewrap(content, NARROW, grid(20, 20));
+    expect(back).not.toHaveBeenCalled();
+  });
+
+  it("skips a block no longer in the document", async () => {
+    const { wrapper, content } = await mountAt(NARROW);
+    wrapper.element.remove();
+
+    const getClientRects = await rewrap(content, WIDE, wideLines);
+
+    expect(getClientRects).not.toHaveBeenCalled();
+    expect(content.style.maxHeight).toBe("140px");
+  });
+
+  // Wide enough for the whole text: it ends below the budget, and the content shrinks with it.
+  const FITTING = 1500;
+  async function rewrapToFit(content: HTMLElement): Promise<void> {
+    mockScrollHeight(content, 100);
+    await rewrap(content, FITTING, grid(5, 20));
+  }
+  async function rewrapToOverflow(content: HTMLElement): Promise<void> {
+    mockScrollHeight(content, 400);
+    await rewrap(content, NARROW, grid(20, 20));
+  }
+
+  it("collapses a truncated block again after a width where it fitted", async () => {
+    const { wrapper, content } = await mountAt(NARROW);
+
+    await rewrapToFit(content);
+    expect(expandButton(wrapper).exists()).toBe(false);
+    expect(content.style.maxHeight).toBe("");
+
+    await rewrapToOverflow(content);
+    expect(expandButton(wrapper).exists()).toBe(true);
+    expect(content.style.maxHeight).toBe("140px");
+  });
+
+  // The reader never saw it collapsed, so a resize must not hide what is on the screen.
+  it("leaves a block that fitted from the start as it is", async () => {
+    const { wrapper, content } = await mountAt(NARROW, {
+      scrollHeight: 100,
+      lines: grid(5, 20),
+    });
+    mockScrollHeight(content, 400);
+
+    const getClientRects = await rewrap(content, 300, grid(20, 20));
+
+    expect(getClientRects).not.toHaveBeenCalled();
+    expect(expandButton(wrapper).exists()).toBe(false);
+    expect(content.style.maxHeight).toBe("");
+  });
+
+  async function collapseByBulk(content: HTMLElement): Promise<void> {
+    lastHandle()?.collapse();
+    await flushPromises();
+    await nextTick();
+    expect(content.style.maxHeight).not.toBe("none");
+  }
+
+  async function expand(wrapper: ReturnType<typeof mount>): Promise<void> {
+    await expandButton(wrapper).trigger("click");
+    await flushPromises();
+    await nextTick();
+  }
+
+  // A text block has the same line boxes expanded and collapsed, so the collapse runs straight to the new clamp.
+  it("collapses to the clamp of the width it was resized to while expanded", async () => {
+    const { wrapper, content } = await mountAt(NARROW);
+    await expand(wrapper);
+    await endTransition(content);
+
+    await rewrap(content, WIDE, wideLines);
+    expect(content.style.maxHeight).toBe("none");
+
+    await collapseByBulk(content);
+    expect(content.style.maxHeight).toBe("148px");
+  });
+
+  it("keeps an expanded block expanded through a width where it fits", async () => {
+    const { wrapper, content } = await mountAt(NARROW);
+    await expand(wrapper);
+    await endTransition(content);
+
+    // Nothing to collapse while it fits.
+    const unregister = registerExpandableMock.mock.results.at(-1)?.value;
+    await rewrapToFit(content);
+    expect(unregister).toHaveBeenCalledTimes(1);
+
+    const registered = registerExpandableMock.mock.calls.length;
+    await rewrapToOverflow(content);
+    expect(content.style.maxHeight).toBe("none");
+    expect(expandButton(wrapper).exists()).toBe(false);
+    expect(registerExpandableMock).toHaveBeenCalledTimes(registered + 1);
+    expect(lastHandle()?.isExpanded()).toBe(true);
+
+    await collapseByBulk(content);
+    expect(content.style.maxHeight).toBe("140px");
+  });
+
+  // Measured in flight, a text that now fits would drop the clip and spill out of the running animation.
+  it("measures at the end of an expand the window resized in", async () => {
+    const { wrapper, content } = await mountAt(NARROW);
+    await expand(wrapper);
+
+    await rewrapToFit(content);
+    expect(content.classList).toContain("truncatable");
+    expect(content.style.maxHeight).toBe("400px");
+
+    await endTransition(content);
+    expect(content.classList).not.toContain("truncatable");
+    expect(content.style.maxHeight).toBe("none");
+  });
+
+  it("measures at the end of a collapse the window resized in", async () => {
+    const { wrapper, content } = await mountAt(NARROW);
+    await expand(wrapper);
+    await endTransition(content);
+    await collapseByBulk(content);
+
+    await rewrap(content, WIDE, wideLines);
+    expect(content.style.maxHeight).toBe("140px");
+
+    await endTransition(content);
+    expect(content.style.maxHeight).toBe("148px");
+  });
+
+  // A picture, a video or a frame changes the collapsed layout (the shrink rule) in ways line boxes do not
+  // describe: such a block keeps the clamp of its last measure, as before.
+  for (const media of [
+    `<img src="data:,">`,
+    `<video></video>`,
+    `<iframe></iframe>`,
+  ]) {
+    it(`keeps the clamp of a block with ${media}`, async () => {
+      const { content } = await mountAt(NARROW, {
+        slot: `<div>text ${media} text</div>`,
+      });
+      expect(content.style.maxHeight).toBe("140px");
+
+      const getClientRects = await rewrap(content, WIDE, wideLines);
+
+      expect(getClientRects).not.toHaveBeenCalled();
+      expect(content.style.maxHeight).toBe("140px");
+    });
+  }
+
+  it("keeps the clamp once the content gains a picture", async () => {
+    const { content } = await mountAt(NARROW);
+    // Inserted without a watchKey change.
+    content.firstElementChild?.appendChild(document.createElement("img"));
+
+    await rewrap(content, WIDE, wideLines);
+
+    expect(content.style.maxHeight).toBe("140px");
+  });
+
+  it("does no measuring for a block that never truncates", async () => {
+    const { content, getClientRects } = await mountAt(NARROW, {
+      truncatable: false,
+    });
+
+    await rewrap(content, WIDE, wideLines);
+
+    expect(getClientRects).not.toHaveBeenCalled();
+    expect(Range.prototype.getClientRects).not.toHaveBeenCalled();
+    expect(content.getAttribute("style")).toBeNull();
+  });
+
+  it("cancels a pending measure on unmount", async () => {
+    const { wrapper } = await mountAt(NARROW);
+    const request = vi.spyOn(globalThis, "requestAnimationFrame");
+    const cancel = vi.spyOn(globalThis, "cancelAnimationFrame");
+    try {
+      window.dispatchEvent(new Event("resize"));
+      const frame = request.mock.results[0]?.value;
+      expect(frame).toBeDefined();
+
+      mounted.splice(mounted.indexOf(wrapper), 1);
+      wrapper.unmount();
+
+      expect(cancel).toHaveBeenCalledWith(frame);
+    } finally {
+      request.mockRestore();
+      cancel.mockRestore();
+    }
+  });
+
+  it("removes its resize listener on unmount", async () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    try {
+      const { wrapper } = await mountAt(NARROW);
+      const listener = add.mock.calls.find(([type]) => type === "resize")?.[1];
+      expect(listener).toBeDefined();
+
+      mounted.splice(mounted.indexOf(wrapper), 1);
+      wrapper.unmount();
+
+      expect(remove).toHaveBeenCalledWith("resize", listener);
+    } finally {
+      add.mockRestore();
+      remove.mockRestore();
+    }
   });
 });
