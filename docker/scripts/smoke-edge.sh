@@ -31,6 +31,20 @@ expect() {
     echo "ok: $what -> $got"
 }
 
+# The type of the answer: a page sent as application/octet-stream is 200 as well, and a
+# browser offers to save it instead of opening it.
+expect_type() {
+    local what="$1" want="$2"
+    shift 2
+    local got
+    got="$(curl -s -o /dev/null -w '%{content_type}' "$@")"
+    if [[ "$got" != "$want"* ]]; then
+        echo "FAIL: $what came as ${got:-no type}, expected $want" >&2
+        exit 1
+    fi
+    echo "ok: $what comes as $want"
+}
+
 # The same, asked again every two seconds until it answers or the seconds run out.
 expect_within() {
     local seconds="$1" what="$2" want="$3"
@@ -70,4 +84,5 @@ fi
 expect "/ without credentials" 401 "$BASE_URL/"
 expect "/v1/boards without credentials" 401 "$BASE_URL/v1/boards"
 expect "/ with credentials" 200 -u "$SMOKE_USER:$SMOKE_PASSWORD" "$BASE_URL/"
+expect_type "/ with credentials" text/html -u "$SMOKE_USER:$SMOKE_PASSWORD" "$BASE_URL/"
 expect "/v1/boards with credentials" 200 -u "$SMOKE_USER:$SMOKE_PASSWORD" "$BASE_URL/v1/boards"

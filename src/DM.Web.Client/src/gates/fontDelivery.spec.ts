@@ -186,4 +186,23 @@ describe("font delivery", () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  /**
+   * nginx does not merge types of two levels: a block at server level drops the
+   * table included at http level, and the page itself goes out as
+   * application/octet-stream, which a browser offers to save as a file.
+   */
+  it("keeps the stock types beside those of the font, on both hops", () => {
+    const offenders = HOPS.filter(
+      (file) =>
+        !/^\s*include\s+\S*mime\.types;[^{}]*^\s*types\s*\{/ms.test(
+          readFileSync(file, "utf8"),
+        ),
+    ).map(
+      (file) =>
+        `${file}: the types block has no include of mime.types before it in ` +
+        `its own block, so pages and scripts lose their types`,
+    );
+    expect(offenders).toEqual([]);
+  });
 });
