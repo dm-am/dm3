@@ -11,7 +11,7 @@ argument-hint: "<design, brief, issue, or request>"
 
 1. Read the source, repository instructions, and relevant code.
 2. Stop and return to design if an unresolved choice would change behavior, interfaces, data, security, scale, performance, compatibility, operations, cost, or proof.
-3. Split the work into vertical slices. Each task cuts a narrow but complete path through every layer it touches (data, API, client, tests), delivers working behavior that can be checked on its own, fits one agent run, and produces one focused pull request.
+3. Split the work into vertical slices. Each task cuts a narrow but complete path through every layer it touches (data, API, client, tests), delivers working behavior that can be checked on its own, and fits one agent run. Related tasks share one branch and one pull request.
 4. Keep shared contracts in one task. Do not make two tasks answer the same question independently.
 5. Separate refactoring when it would hide a behavior change.
 6. Give each task its blocking edges: the tasks that must finish before it can start, and only those that truly gate it. The tasks form a graph. The frontier, every open task whose blockers are all done, runs in parallel. A mechanical change that breaks every caller at once is the exception to slicing: add the new form beside the old, move the callers in batches blocked by that, then remove the old form in a task blocked by every batch. Add a milestone only when it creates a useful delivery or review boundary.
@@ -24,7 +24,7 @@ Each task is read by a human and executed by an agent.
 
 The first sections must let a human understand the task in under a minute. State the concrete problem, the result, and why it matters in everyday words. Do not use requirement IDs, implementation details, undefined project terms, or acronyms unfamiliar to the intended readers there.
 
-Put task-specific decisions, interfaces, failure rules, and security constraints in Agent notes. Link the design or decided source for shared architecture and full requirement definitions. Use a repository path or URL that will resolve from the published ticket, and pin the decided version when later edits could change the contract. If no durable source exists, include the required shared decisions in Agent notes. Do not copy the whole source into every ticket.
+Put task-specific decisions, interfaces, failure rules, and security constraints in Agent notes. Link the design or decided source for shared architecture and full requirement definitions. A design is deleted once it is built, so put the piece of it that the task needs into Agent notes. Do not copy the whole source into every task.
 
 A task stands alone when its purpose, boundary, dependencies, non-negotiable decisions, and proof are clear. It does not need to repeat background that the linked source already explains.
 
@@ -49,7 +49,7 @@ Exact commands and required manual checks.
 
 ### Agent notes
 - Blocked by: <task titles, or None (can start now)>
-- Source: <durable design, brief, issue, or request path/URL, pinned when needed>
+- Source: <design, brief, or request, and where it lies>
 - Only the definitions, decisions, constraints, and failure behavior specific to this task.
 
 ### Out of scope

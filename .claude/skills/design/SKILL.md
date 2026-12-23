@@ -1,6 +1,6 @@
 ---
 name: design
-description: "Writes a clear design for a proposed feature or system change. Use when important product or technical choices must be settled before coding. Covers behavior, interfaces, failures, risks, acceptance criteria, and tests. Use architecture when the repository needs current ARCHITECTURE.md."
+description: "Writes a clear design for a proposed feature or system change. Use when important product or technical choices must be settled before coding. Covers behavior, interfaces, failures, risks, acceptance criteria, and tests."
 user-invocable: true
 argument-hint: "<feature, problem, or brief>"
 ---
@@ -12,7 +12,7 @@ argument-hint: "<feature, problem, or brief>"
 1. Read the request, repository instructions, relevant code, and linked material.
 2. Identify choices that would change behavior, interfaces, data, errors, security, operations, or tests.
 3. Ask blocking questions before drafting. Ask only when the answer would change the design, and recommend an answer. Record non-blocking questions and a recommended default under Open questions.
-4. Write `docs/<feature-slug>/design.md` using the numbered shape below. Keep it short and in order. Omit only sections that do not apply.
+4. Write `design.md` outside the repository in the numbered shape below. Keep it short and in order. Omit only sections that do not apply.
 5. Run the review pass. Fix what you can. List the rest under Open questions.
 6. Stop with the proposed design ready for review. Do not plan or implement it.
 
@@ -86,7 +86,7 @@ How each `INV-n` and `AC-n` will be proved. Cite the IDs.
 - A bullet cannot carry a decision by itself. Write the reason next to it in a sentence.
 - Use plain words. Say "the process crashed" instead of "an availability event occurred". Prefer short sentences.
 - Define a term the first time you use it, or do not use it.
-- Keep current architecture and proposed behavior distinct. Link to `ARCHITECTURE.md` when it exists and say exactly which current boundary changes.
+- Keep current architecture and proposed behavior distinct. Link to `docs/architecture` and say exactly which current boundary changes.
 - Give each changed component a positive and negative boundary: what it owns and what it does not own.
 - Use numbered top-level sections so reviewers can refer to stable parts of the design.
 - Once another artifact cites an `INV-n` or `AC-n`, keep that ID attached to the same rule. Do not renumber or reuse existing IDs. Give additions the next unused ID.

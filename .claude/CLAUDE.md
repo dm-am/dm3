@@ -12,7 +12,7 @@
 
 Команды, теряющие несохраненную работу, блокирует хук, перечень в `RULES`
 файла [block-dangerous-git.js](hooks/block-dangerous-git.js). Ветка создается
-`git switch -c` или `git worktree add`.
+`git worktree add -b`.
 
 Файл возвращается из истории командой `git show <ревизия>:<путь> > <путь>` в
 Git Bash (инструмент Bash), не в PowerShell: там файл выходит в UTF-16 с BOM.
