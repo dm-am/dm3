@@ -32,7 +32,7 @@ const CACHE = join(CLIENT, "node_modules", ".cache", "dm3-compare");
 export function createRun() {
   if (!existsSync(join(CLIENT, "node_modules"))) {
     throw new UsageError(
-      "the client has no node_modules: run npm ci in src/DM.Web.Client first",
+      "the client has no node_modules: run bun ci in src/DM.Web.Client first",
     );
   }
   const run = join(CACHE, `${Date.now().toString(36)}-${process.pid}`);

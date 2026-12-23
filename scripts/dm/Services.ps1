@@ -71,9 +71,9 @@ function Show-Ready {
     Write-Host "  Test data: " -ForegroundColor DarkGray -NoNewline
     Write-Host "powershell -File .\scripts\dm.ps1 seed"
     Write-Host "  Frontend:  " -ForegroundColor DarkGray -NoNewline
-    # --prefix instead of "cd ... && npm run dev": Windows PowerShell rejects && as a
+    # --cwd instead of "cd ... && bun run dev": Windows PowerShell rejects && as a
     # statement separator.
-    Write-Host "npm --prefix `"$ProjectRoot\src\DM.Web.Client`" run dev"
+    Write-Host "bun --cwd `"$ProjectRoot\src\DM.Web.Client`" run dev"
     Write-Host ""
 }
 

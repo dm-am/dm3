@@ -78,6 +78,6 @@ function Start-EndToEndStand {
     Write-Host "Ready!" -ForegroundColor Green
     Write-Host ""
     Write-Host "  Rate limiting is off until the next start."
-    Write-Host "  Suite: npm --prefix `"$ProjectRoot\src\DM.Web.Client`" run test:e2e:fast"
+    Write-Host "  Suite: bun --cwd `"$ProjectRoot\src\DM.Web.Client`" run test:e2e:fast"
     Write-Host ""
 }

@@ -16,7 +16,7 @@ namespace DM.Architecture.Tests;
 /// </remarks>
 public class PrePushGateShould
 {
-    private const string NpmAudit = "npm audit";
+    private const string ClientAudit = "bun audit";
 
     private static readonly Regex JobDecision = new(
         @"^#\s+([a-z][a-z0-9-]*)\s+([+-])\s+(\S.*)$", RegexOptions.Compiled);
@@ -33,7 +33,7 @@ public class PrePushGateShould
     private static readonly Regex Flag = new(@"--[\w-]+(?:=[\w.]+)?", RegexOptions.Compiled);
 
     private static readonly Regex GateInvocation = new(
-        @"^(?:node|bash|npm|dotnet)\s|^\(cd\s|=\$\(node\s", RegexOptions.Compiled);
+        @"^(?:node|bash|bun|dotnet)\s|^\(cd\s|=\$\(node\s", RegexOptions.Compiled);
 
     /// <summary>The branches pull requests are opened against, as the trigger of the workflow lists them.</summary>
     private static readonly Regex PullRequestTargets = new(
@@ -152,17 +152,17 @@ public class PrePushGateShould
                 $"{script} gates both publish jobs, and a gate is cheap locally and expensive in CI");
         }
 
-        var audited = ci.FirstOrDefault(command => command.Contains(NpmAudit, StringComparison.Ordinal));
+        var audited = ci.FirstOrDefault(command => command.Contains(ClientAudit, StringComparison.Ordinal));
         audited.Should().NotBeNull("the job audits the packages that reach a browser");
 
         var invocation = audited!;
         var flags = Flag
-            .Matches(invocation[invocation.IndexOf(NpmAudit, StringComparison.Ordinal)..])
+            .Matches(invocation[invocation.IndexOf(ClientAudit, StringComparison.Ordinal)..])
             .Select(match => match.Value)
             .ToList();
         flags.Should().NotBeEmpty("an audit with no flags reports rather than gates");
 
-        var locally = hook.FirstOrDefault(line => line.Contains(NpmAudit, StringComparison.Ordinal));
+        var locally = hook.FirstOrDefault(line => line.Contains(ClientAudit, StringComparison.Ordinal));
         locally.Should().NotBeNull("the hook has to audit them too");
         foreach (var flag in flags)
         {

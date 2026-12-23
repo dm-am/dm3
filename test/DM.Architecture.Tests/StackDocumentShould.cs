@@ -31,7 +31,7 @@ namespace DM.Architecture.Tests;
 /// The introduction above the DM3 heading is not read either.
 ///
 /// What the manifests are: the central package versions, the client's package.json
-/// with versions resolved from its lock file and the engines it pins, the images of
+/// with versions resolved from its lock file and the engines and the package manager it pins, the images of
 /// the compose files, the base images of the Dockerfiles, the images the scripts of
 /// docker/ and scripts/ run, the packages the server installer puts on the host, the actions and
 /// runners of the workflows, the SDK of global.json and the language version of the
@@ -223,15 +223,18 @@ public class StackDocumentShould
     {
         var client = Path.Combine(Root, "src", "DM.Web.Client");
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(client, "package.json")));
-        using var lockFile = JsonDocument.Parse(File.ReadAllText(Path.Combine(client, "package-lock.json")));
+        // bun.lock is JSON with trailing commas.
+        using var lockFile = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(client, "bun.lock")), new JsonDocumentOptions { AllowTrailingCommas = true });
         var resolved = lockFile.RootElement.GetProperty("packages");
         var entries = new List<Entry>();
         foreach (var section in new[] { "dependencies", "devDependencies" })
         {
             foreach (var package in manifest.RootElement.GetProperty(section).EnumerateObject())
             {
-                var version = resolved.TryGetProperty("node_modules/" + package.Name, out var locked)
-                    ? locked.GetProperty("version").GetString()
+                // The key is the package itself, the first item of its row is "name@version".
+                var version = resolved.TryGetProperty(package.Name, out var locked)
+                    ? AfterAt(locked[0].GetString()!)
                     : null;
                 entries.Add(new Entry(package.Name, version, "package.json " + section));
             }
@@ -239,8 +242,12 @@ public class StackDocumentShould
 
         entries.AddRange(manifest.RootElement.GetProperty("engines").EnumerateObject()
             .Select(engine => new Entry(engine.Name, engine.Value.GetString(), "package.json engines")));
+        var manager = manifest.RootElement.GetProperty("packageManager").GetString()!;
+        entries.Add(new Entry(manager[..manager.LastIndexOf('@')], AfterAt(manager), "package.json packageManager"));
         return entries;
     }
+
+    private static string AfterAt(string reference) => reference[(reference.LastIndexOf('@') + 1)..];
 
     private static IEnumerable<Entry> Images()
     {

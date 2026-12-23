@@ -28,7 +28,7 @@
 #   frontend          +  lock file sync, code comparison test, src/gates, knip, lint, types.
 #                        Unit tests with the coverage threshold and the build only with
 #                        DM_GATES_FULL=1
-#   dependency-scan   +  only with DM_GATES_FULL=1: vulnerable .NET and npm packages, an
+#   dependency-scan   +  only with DM_GATES_FULL=1: vulnerable .NET and client packages, an
 #                        answer of the network and not of the tree
 #   e2e               +  only with DM_GATES_FULL=1. One browser profile with the CI settings
 #                        (one worker, two retries, test.only banned) against a stand that is
@@ -132,12 +132,12 @@ if wants e2e && full_requested; then
   bash "$ROOT/scripts/check-e2e-stand.sh"
 fi
 
-# npm ci, not npm install, since CI installs only that way and it fails when package-lock.json
+# bun ci, not bun install, since CI installs only that way and it fails when bun.lock
 # diverged from package.json, which the gates below, running on the node_modules in place,
 # cannot see. --dry-run installs nothing and checks exactly what made CI reject the lock file.
 if wants frontend; then
   say "Фронтенд: синхронность lock-файла"
-  (cd "$CLIENT" && npm ci --dry-run)
+  (cd "$CLIENT" && bun ci --dry-run)
 fi
 
 # Code comparison test of the frame stand: both sides of the comment comparison and the
@@ -154,24 +154,24 @@ fi
 # CI runs the specs of the rest of the tree on a PR.
 if wants frontend || wants docs; then
   say "Фронтенд: гейты в src/gates"
-  (cd "$CLIENT" && npm run test:conventions)
+  (cd "$CLIENT" && bun run test:conventions)
 fi
 
 # Dead client code: unused files, exports, types and packages. A finding fails the step, and
 # a false one gets a @public tag at the export or an entry in knip.json with the reason.
 if wants frontend; then
   say "Фронтенд: мертвый код (knip)"
-  (cd "$CLIENT" && npm run knip)
+  (cd "$CLIENT" && bun run knip)
 fi
 
 # The client format is checked by lint: prettier/prettier in eslint.config.js, and
 # --max-warnings 0 turns its warning into a failure.
 if wants frontend; then
   say "Фронтенд: линт и формат"
-  (cd "$CLIENT" && npm run lint:ci)
+  (cd "$CLIENT" && bun run lint:ci)
 
   say "Фронтенд: типы"
-  (cd "$CLIENT" && npm run type-check)
+  (cd "$CLIENT" && bun run type-check)
 fi
 
 # The TypeScript of the frame stand, on the client's tools and lint config: the client run
@@ -241,24 +241,24 @@ fi
 
 # The client unit tests read documents (file names in comments are checked against the tree,
 # BBCODE_RENDERING/grammar.md and UI_STANDARDS.md are parsed as data), so the docs job calls
-# them too. Through npm run test:coverage, not npx vitest run: the thresholds are declared in
+# them too. Through bun run test:coverage, not bunx vitest run: the thresholds are declared in
 # coverage.thresholds (vite.config.ts) and apply only with --coverage.
 if full_requested && { wants frontend || wants docs; }; then
   say "Фронтенд: юнит-тесты"
-  (cd "$CLIENT" && npm run test:coverage)
+  (cd "$CLIENT" && bun run test:coverage)
 fi
 
 if full_requested && wants frontend; then
   say "Фронтенд: сборка"
-  (cd "$CLIENT" && npm run build)
+  (cd "$CLIENT" && bun run build)
 fi
 
 # The dependency-scan job is in needs of both publish jobs, so its failure stops the whole
-# release. npm ci is not needed here, unlike in CI: node_modules are on the clone and audit
-# reads package-lock.json.
+# release. bun ci is not needed here, unlike in CI: node_modules are on the clone and audit
+# reads bun.lock.
 if full_requested && wants dependency-scan; then
-  say "Зависимости: пакеты npm"
-  (cd "$CLIENT" && npm audit --omit=dev --audit-level=high)
+  say "Зависимости: пакеты клиента"
+  (cd "$CLIENT" && bun audit --omit=dev --audit-level=high)
 
   say "Зависимости: пакеты .NET"
   bash "$ROOT/scripts/check-vulnerable-packages.sh"
@@ -297,7 +297,7 @@ fi
 # which the hook ran and shown in the "N failed" line above.
 if full_requested && wants e2e; then
   say "e2e: набор на одном профиле"
-  (cd "$CLIENT" && CI=1 PLAYWRIGHT_HTML_OPEN=never npm run test:e2e:fast -- --global-timeout=1800000)
+  (cd "$CLIENT" && CI=1 PLAYWRIGHT_HTML_OPEN=never bun run test:e2e:fast -- --global-timeout=1800000)
 fi
 
 if full_requested; then

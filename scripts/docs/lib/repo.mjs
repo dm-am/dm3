@@ -51,7 +51,7 @@ export function compare(a, b) {
 
 /**
  * The TypeScript compiler the client installs. The script carries no package of
- * its own, so it borrows that one; without `npm ci` in the client there is
+ * its own, so it borrows that one; without `bun ci` in the client there is
  * nothing to parse with, and the run stops saying so instead of guessing.
  */
 export function loadTypeScript() {
@@ -60,7 +60,7 @@ export function loadTypeScript() {
     return require("typescript");
   } catch {
     process.stderr.write(
-      "typescript is not installed: run npm ci in src/DM.Web.Client first\n",
+      "typescript is not installed: run bun ci in src/DM.Web.Client first\n",
     );
     process.exit(2);
   }

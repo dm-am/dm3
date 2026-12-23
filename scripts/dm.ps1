@@ -73,7 +73,7 @@ Examples:
 
 Docker Compose: $DockerDir\docker-compose.yml
 
-Addresses (scripts\dm\addresses.txt, the frontend runs separately with npm):
+Addresses (scripts\dm\addresses.txt, the frontend runs separately with bun):
 $($addressLines -join "`n")
 "@
 }

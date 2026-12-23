@@ -105,7 +105,7 @@ public class PublishGraphShould
             "the list is a share no leg runs");
 
         var runs = job
-            .Where(line => line.Contains("npm run test:e2e:fast", StringComparison.Ordinal))
+            .Where(line => line.Contains("bun run test:e2e:fast", StringComparison.Ordinal))
             .Select(line => line.Trim())
             .ToList();
 

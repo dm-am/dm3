@@ -96,14 +96,19 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
-        cache: 'npm'
-        cache-dependency-path: src/DM.Web.Client/package-lock.json
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.5.0'
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('src/DM.Web.Client/bun.lock') }}
     - name: Install client packages
-      run: npm ci
+      run: bun ci
     # --no-save leaves package.json and the lock file as they are.
     - name: Install Stryker
       run: >-
-        npm install --no-save
+        bun add --no-save
         "@stryker-mutator/core@$STRYKER_VERSION"
         "@stryker-mutator/vitest-runner@$STRYKER_VERSION"
     # stryker.config.mjs holds the runner and the reporters; the files come from the diff.
@@ -113,7 +118,7 @@ jobs:
       timeout-minutes: 220
       env:
         FILES: ${{ needs.changes.outputs.client }}
-      run: npx stryker run --mutate "$FILES"
+      run: bunx stryker run --mutate "$FILES"
     - name: Report the survivors
       if: ${{ always() && hashFiles('src/DM.Web.Client/reports/mutation/mutation.json') != '' }}
       run: node ../../scripts/mutation/survivors.mjs "client=reports/mutation/mutation.json" >> "$GITHUB_STEP_SUMMARY"

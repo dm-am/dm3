@@ -249,6 +249,9 @@ public class ManagementScriptsShould
     // match, case ignored.
     [Theory]
     [InlineData(@"""node""   ""D:\Projects\Web\dm3\src\DM.Web.Client\node_modules\.bin\\..\vite\bin\vite.js"" ", "vite dev server")]
+    [InlineData(@"node ""D:\Projects\Web\dm3\src\DM.Web.Client\node_modules\vite\bin\vite.js""", "vite dev server")]
+    [InlineData(@"node ""D:\Projects\Web\dm3\src\DM.Web.Client\node_modules\vite\bin\vite.js"" build", "vite build")]
+    [InlineData(@"node ""D:\Projects\Web\dm3\src\DM.Web.Client\node_modules\vitest\vitest.mjs"" run", "vitest")]
     [InlineData(@"""node""   ""D:\Projects\Web\dm3\src\DM.Web.Client\node_modules\.bin\\..\vite\bin\vite.js"" preview --config vite.preview.config.ts --port 5174", "vite dev server")]
     [InlineData(@"""node""   ""D:\Projects\Web\dm3\src\DM.Web.Client\node_modules\.bin\\..\vite\bin\vite.js"" build", "vite build")]
     [InlineData(@"""node""   ""D:\Projects\Web\dm3\src\DM.Web.Client\node_modules\.bin\\..\vitest\vitest.mjs"" run", "vitest")]

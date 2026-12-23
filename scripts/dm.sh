@@ -63,7 +63,7 @@ Examples:
 
 Docker Compose: $DOCKER_DIR/docker-compose.yml
 
-Addresses (scripts/dm/addresses.txt, the frontend runs separately with npm):
+Addresses (scripts/dm/addresses.txt, the frontend runs separately with bun):
 EOF
     print_addresses
 }
@@ -83,7 +83,7 @@ start_services() {
     print_addresses
     echo ""
     echo "  Test data:    ./scripts/dm.sh seed"
-    echo "  Run frontend: npm --prefix \"$PROJECT_ROOT/src/DM.Web.Client\" run dev"
+    echo "  Run frontend: bun --cwd \"$PROJECT_ROOT/src/DM.Web.Client\" run dev"
 }
 
 stop_services() {
@@ -234,7 +234,7 @@ EOF
 
     echo ""
     echo -e "\033[32mRate limiting is off until the next start.\033[0m"
-    echo "Suite: npm --prefix \"$PROJECT_ROOT/src/DM.Web.Client\" run test:e2e:fast"
+    echo "Suite: bun --cwd \"$PROJECT_ROOT/src/DM.Web.Client\" run test:e2e:fast"
 }
 
 show_status() {

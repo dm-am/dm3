@@ -190,7 +190,7 @@ public partial class AgentToolingShould
         docs.Should().NotBeNull("the map calls a docs job for a change to the documents");
         docs.Should().Contain("dotnet test --project test/DM.Architecture.Tests",
             "the architecture tests are the rules about the documents");
-        docs.Should().Contain("npm run test:coverage",
+        docs.Should().Contain("bun run test:coverage",
             "the client unit specs read the documents too");
     }
 
@@ -250,12 +250,12 @@ public partial class AgentToolingShould
         "ci-paths.test.mjs",
         "weakened-checks.test.mjs",
         "ci-paths.mjs",
-        "npm ci --dry-run",
+        "bun ci --dry-run",
         "compare-code.test.mjs",
-        "npm run test:conventions",
-        "npm run knip",
-        "npm run lint:ci",
-        "npm run type-check",
+        "bun run test:conventions",
+        "bun run knip",
+        "bun run lint:ci",
+        "bun run type-check",
         "node_modules/.bin/vue-tsc",
         "node_modules/.bin/eslint",
         "dotnet format",
@@ -288,7 +288,7 @@ public partial class AgentToolingShould
         var gates = GatesByGuard(code).ToList();
         var onTheBranch = gates.Where(gate => !gate.Guarded).Select(gate => gate.Command).Distinct().ToList();
 
-        gates.Should().Contain(gate => gate.Guarded && gate.Command.StartsWith("npm run test:e2e", StringComparison.Ordinal),
+        gates.Should().Contain(gate => gate.Guarded && gate.Command.StartsWith("bun run test:e2e", StringComparison.Ordinal),
             $"scripts/{script} holds the full set too, the end-to-end suite last");
         Named(onTheBranch.Where(gate => !GatesOfABranchPush.Any(cheap => gate.StartsWith(cheap, StringComparison.Ordinal))))
             .Should().BeEmpty(

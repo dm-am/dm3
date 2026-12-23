@@ -22,7 +22,7 @@ concurrency:
 # The runner image is pinned as in the other workflows; timeout-minutes is far above the real
 # time on purpose. The token that can push is given only to the publish job, which installs
 # no packages and runs no code of the repository but series.mjs, which imports node builtins
-# alone; the score job runs npm ci, the compilers and the tests with the read token.
+# alone; the score job runs bun ci, the compilers and the tests with the read token.
 jobs:
   score:
     timeout-minutes: 15
@@ -39,10 +39,15 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
-        cache: 'npm'
-        cache-dependency-path: src/DM.Web.Client/package-lock.json
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.5.0'
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('src/DM.Web.Client/bun.lock') }}
     - name: Install client packages
-      run: npm ci
+      run: bun ci
       working-directory: src/DM.Web.Client
     # Named one by one, so that each test file has a caller (scriptCallers.spec.ts).
     - name: Test the score

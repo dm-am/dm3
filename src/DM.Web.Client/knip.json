@@ -1,6 +1,6 @@
 {
   // Unused files, exports, types, enum members and packages of the client. Run
-  // as `npm run knip`; a finding fails the gate, and the lawful moves are to
+  // as `bun run knip`; a finding fails the gate, and the lawful moves are to
   // delete the code or, for a finding that is false, to write the exception
   // with the reason it is false. knip reads this file with comments.
   "$schema": "./node_modules/knip/schema.json",

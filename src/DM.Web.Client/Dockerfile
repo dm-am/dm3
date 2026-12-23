@@ -1,20 +1,24 @@
 # Build stage
 #
-# The exact patch, not the major. npm ships inside the Node tarball, and the
-# lock file it writes is read back by whichever npm the next machine happens to
-# have: 24-alpine floated onto a patch carrying npm 11.17.0 while the file had
-# been written by the 11.6.2 that comes with 24.13.0, and `npm ci` refused it.
-# Whoever raises this raises package.json and the workflow with it - the version
-# is one decision in three files, and FrontendToolchainShould holds them equal.
+# Bun installs the packages and runs the script, Node runs Vite: the binary comes from
+# Bun's own image, the alpine one, since the build image is alpine as well.
+#
+# Both at the exact patch, not the major: a floating tag builds the image with tools
+# nobody chose. Whoever raises one raises package.json and the workflows with it, and
+# FrontendToolchainShould holds them equal.
+FROM oven/bun:1.5.0-alpine AS bun
+
 FROM node:24.22.2-alpine AS build
+
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 
 WORKDIR /app
 
 # Copy package files
-COPY package.json package-lock.json ./
+COPY package.json bun.lock bunfig.toml ./
 
 # Install dependencies
-RUN npm ci
+RUN bun ci
 
 # Copy source
 COPY . .
@@ -30,7 +34,7 @@ ENV VITE_API_HOST=$VITE_API_HOST
 # belongs to the frontend CI job, which publish-frontend waits on, so no
 # published image can carry code that never passed it. The deployment smoke
 # builds this image without that gate: it declares no needs at all.
-RUN npm run build-only
+RUN bun run build-only
 
 # Production stage
 FROM nginx:1.30-alpine
