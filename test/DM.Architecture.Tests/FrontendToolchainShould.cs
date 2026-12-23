@@ -31,6 +31,9 @@ public class FrontendToolchainShould
 
     private static readonly Regex BunAction = new(@"uses:\s*oven-sh/setup-bun@", RegexOptions.Compiled);
 
+    private static readonly Regex PastTheSwitch = new(
+        @"\bbunx\b|\bbun x\b|node_modules/\.bin/", RegexOptions.Compiled);
+
     private static readonly Regex ExactVersion = new(@"^[0-9]+\.[0-9]+\.[0-9]+$", RegexOptions.Compiled);
 
     private static readonly string[] LocksOfOtherManagers =
@@ -111,6 +114,40 @@ public class FrontendToolchainShould
             .Select(workflow => workflow.Where);
 
         string.Join("; ", unpinned).Should().BeEmpty("every step that installs Bun names its version");
+    }
+
+    /// <remarks>
+    /// The runtime of the tools is one line of bunfig.toml, and it reaches only what `bun run` starts: bunx does
+    /// not read it, and a path into node_modules/.bin takes the runtime its shebang names.
+    /// </remarks>
+    [Fact]
+    public void StartEveryToolThroughBunRun()
+    {
+        var callers = Workflows()
+            .Concat(new[] { "scripts/gates.sh", "scripts/hooks/pre-push" }
+                .Select(file => (file, File.ReadAllText(Path.Combine(RepositoryLayout.Root, file)))))
+            .Concat(new[] { "package.json", "playwright.config.ts", "Dockerfile" }
+                .Select(file => ($"src/DM.Web.Client/{file}", File.ReadAllText(ClientPath(file)))))
+            .Append((".claude/launch.json", PreviewCommands()));
+
+        var past = callers
+            .SelectMany(caller => PastTheSwitch.Matches(caller.Item2).Select(match => $"{caller.Item1}: {match.Value}"))
+            .Distinct();
+
+        string.Join("; ", past).Should().BeEmpty(
+            "a tool started past bun run stays on its runtime when bunfig.toml changes it");
+    }
+
+    /// <summary>The commands of .claude/launch.json, a line each: there the words of one stand in a list.</summary>
+    private static string PreviewCommands()
+    {
+        using var launch = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(RepositoryLayout.Root, ".claude", "launch.json")));
+
+        return string.Join('\n', launch.RootElement.GetProperty("configurations").EnumerateArray()
+            .Select(configuration => string.Join(' ', configuration.GetProperty("runtimeArgs").EnumerateArray()
+                .Select(word => word.GetString())
+                .Prepend(configuration.GetProperty("runtimeExecutable").GetString()))));
     }
 
     /// <remarks>

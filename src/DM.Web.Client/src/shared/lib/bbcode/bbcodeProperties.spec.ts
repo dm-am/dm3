@@ -296,7 +296,7 @@ describe("the cost of reading", () => {
         `the cost of ${literal(chunk)} written out again and again`,
       ).toBeLessThan(GROWTH_LIMIT);
     }
-    // Ten timed rounds over texts of up to a hundred kilobytes: seconds alone,
+    // The timed rounds read texts of up to a hundred kilobytes: seconds alone,
     // past the 15s default under a coverage run that saturates every core. The
     // ceiling bounds how long it may take, the growth above is the check.
   }, 120_000);
