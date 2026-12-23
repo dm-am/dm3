@@ -156,14 +156,14 @@ Spec лежит рядом с исходником ([PATTERNS.md](../conventions
 
 ```bash
 cd src/DM.Web.Client
-DM_MARKUP_SEED=<seed> DM_MARKUP_PATH="<path>" bunx vitest run shared/lib/bbcode/bbcodeProperties.spec.ts
+DM_MARKUP_SEED=<seed> DM_MARKUP_PATH="<path>" bun run vitest run shared/lib/bbcode/bbcodeProperties.spec.ts
 ```
 
 По умолчанию сид у каждой проверки постоянный, и прогон пробует одни и те же тексты. Чтобы поискать дальше, `DM_MARKUP_RUNS` задает число текстов, `DM_MARKUP_SALT` на сервере и `DM_MARKUP_SEED` на клиенте сдвигают набор. Корпус для такого поиска пишется в отдельный файл, и клиент читает его оттуда же:
 
 ```bash
 DM_MARKUP_CORPUS=/tmp/corpus.json DM_MARKUP_RUNS=4000 DM_MARKUP_SALT=a dotnet test --project test/DM.Infrastructure.Core.Tests --filter BbMarkupCorpusShould
-cd src/DM.Web.Client && DM_MARKUP_CORPUS=/tmp/corpus.json bunx vitest run shared/lib/bbcode/bbcodeProperties.spec.ts -t corpus
+cd src/DM.Web.Client && DM_MARKUP_CORPUS=/tmp/corpus.json bun run vitest run shared/lib/bbcode/bbcodeProperties.spec.ts -t corpus
 ```
 
 После правки сервера, алфавита или генератора корпус пишется заново и коммитится вместе с правкой:

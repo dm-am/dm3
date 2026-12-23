@@ -113,7 +113,6 @@ ci_script_tests() {
 }
 
 in_client() { (cd "$CLIENT" && "$@"); }
-in_root() { (cd "$ROOT" && "$@"); }
 
 # Solution tests and coverage in one run, as CI gets them: the cobertura reports go to
 # --results-directory and the next step reads them. The directory is emptied first, since a
@@ -150,9 +149,9 @@ step frontend "Фронтенд: мертвый код (knip)" in_client bun run
 step frontend "Фронтенд: линт и формат" in_client bun run lint:ci
 step frontend "Фронтенд: типы" in_client bun run type-check
 # The TypeScript of the frame stand, on the client's tools and lint config: the client run
-# does not reach outside its folder, so these run from the root.
-step frontend "Стенд кадров: типы" in_root src/DM.Web.Client/node_modules/.bin/vue-tsc --noEmit -p scripts/visual/tsconfig.json
-step frontend "Стенд кадров: линт и формат" in_root src/DM.Web.Client/node_modules/.bin/eslint --config src/DM.Web.Client/eslint.config.js --max-warnings 0 "scripts/visual/**/*.ts"
+# does not reach outside its folder, so the stand has scripts of its own.
+step frontend "Стенд кадров: типы" in_client bun run stand:type-check
+step frontend "Стенд кадров: линт и формат" in_client bun run stand:lint
 # The docs job: architecture tests alone. The map calls it only when build is not needed,
 # and build runs the same tests below.
 step docs "Документы: архитектурные тесты Release" dotnet test --project "$ROOT/test/DM.Architecture.Tests" -c Release

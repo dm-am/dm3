@@ -65,7 +65,7 @@ public partial class AgentToolingShould
     [InlineData("bun run --bun dev", true)]
     [InlineData("npm run dev", true)]
     [InlineData("bun run build", false)]
-    [InlineData("bunx vite --config vite.preview.config.ts", false)]
+    [InlineData("bun run vite --config vite.preview.config.ts", false)]
     public void RecogniseAScriptHoweverItIsRun(string line, bool runs) =>
         RunsScript(line, "dev").Should().Be(runs);
 

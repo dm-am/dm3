@@ -6,8 +6,8 @@
 
 - Docker Desktop, на Windows с WSL2.
 - Git. На Windows из Git for Windows берется и bash: `dm.ps1` зовет им `docker/scripts/init-env.sh`.
-- Node.js ровно той версии, что в `engines` файла [package.json](../../src/DM.Web.Client/package.json) клиента: на нем идут инструменты клиента и скрипты репозитория.
-- Bun ровно той версии, что в `packageManager` того же файла: он ставит пакеты клиента и запускает его скрипты, хук перед пушем и `scripts/gates.sh` тоже зовут его. Версии точные, а не нижняя граница: их же называют Dockerfile клиента и CI, равенство держит FrontendToolchainShould. Сам Bun о чужой версии не предупреждает, свою показывает `bun --version`. Установщики с сайта Bun берут версию параметром:
+- Node.js ровно той версии, что в `engines` файла [package.json](../../src/DM.Web.Client/package.json) клиента: на нем идут скрипты репозитория и хуки агента, подробнее в [STACK.md](../STACK.md#сборка-фронтенда).
+- Bun ровно той версии, что в `packageManager` того же файла: он ставит пакеты клиента и запускает его скрипты и инструменты, хук перед пушем и `scripts/gates.sh` тоже зовут его. Версии точные, а не нижняя граница: их же называют Dockerfile клиента и CI, равенство держит FrontendToolchainShould. Сам Bun о чужой версии не предупреждает, свою показывает `bun --version`. Установщики с сайта Bun берут версию параметром:
   - Windows, в PowerShell: `iex "& {$(irm https://bun.com/install.ps1)} -Version <версия>"`
   - macOS и Linux: `curl -fsSL https://bun.com/install | bash -s "bun-v<версия>"`
 - .NET SDK по [global.json](../../global.json) и глобальный инструмент `dotnet-ef`. Нужны только для запуска API из исходников и для миграций.

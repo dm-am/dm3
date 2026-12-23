@@ -1,7 +1,8 @@
 # Build stage
 #
-# Bun installs the packages and runs the script, Node runs Vite: the binary comes from
-# Bun's own image, the alpine one, since the build image is alpine as well.
+# Bun installs the packages and runs Vite. The image under it is Node's, so that the switch in
+# bunfig.toml can put Vite back on Node with nothing changed here. The binary comes from Bun's
+# own image, the alpine one, since the build image is alpine as well.
 #
 # Both at the exact patch, not the major: a floating tag builds the image with tools
 # nobody chose. Whoever raises one raises package.json and the workflows with it, and

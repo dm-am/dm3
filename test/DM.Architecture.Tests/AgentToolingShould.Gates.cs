@@ -21,11 +21,10 @@ public partial class AgentToolingShould
     /// </summary>
     /// <remarks>
     /// Digits belong in a package script name ("test:e2e:fast"), and `bun ci` stops after its flags:
-    /// dependency-scan writes `bun ci &amp;&amp; bun audit ...` in one step. The client's own vue-tsc
-    /// and eslint, called by path, check the frame stand in scripts/visual, out of reach of the package scripts.
+    /// dependency-scan writes `bun ci &amp;&amp; bun audit ...` in one step.
     /// </remarks>
     private static readonly Regex GateSyntax = new(
-        @"(bun run [a-z0-9:-]+|bun ci\b(?: --[a-z-]+)*|bun audit [^\r\n)]+|dotnet (?:format|build|test)[^\r\n)]*|check-vulnerable-packages\.sh|check-coverage\.sh|check-shell-scripts\.sh|check-compose-topology\.sh|check-nginx-configuration\.sh|check-server-installer\.sh|check-release-entry\.sh|check-rollout\.sh|check-monitoring\.sh|check-release\.sh|check-attestation\.sh|block-dangerous-git\.test\.js|block-new-migrations\.test\.js|lint-edited-file\.test\.js|block-in-subagents\.test\.js|lint-agent-files\.test\.js|lint-size-hint\.test\.js|block-stray-files\.test\.js|remind-after-merge\.test\.js|compare-code\.test\.mjs|ci-paths\.test\.mjs|weakened-checks\.test\.mjs|ci-paths\.mjs|node_modules/\.bin/(?:vue-tsc|eslint) [^\r\n)]+)",
+        @"(bun run [a-z0-9:-]+|bun ci\b(?: --[a-z-]+)*|bun audit [^\r\n)]+|dotnet (?:format|build|test)[^\r\n)]*|check-vulnerable-packages\.sh|check-coverage\.sh|check-shell-scripts\.sh|check-compose-topology\.sh|check-nginx-configuration\.sh|check-server-installer\.sh|check-release-entry\.sh|check-rollout\.sh|check-monitoring\.sh|check-release\.sh|check-attestation\.sh|block-dangerous-git\.test\.js|block-new-migrations\.test\.js|lint-edited-file\.test\.js|block-in-subagents\.test\.js|lint-agent-files\.test\.js|lint-size-hint\.test\.js|block-stray-files\.test\.js|remind-after-merge\.test\.js|compare-code\.test\.mjs|ci-paths\.test\.mjs|weakened-checks\.test\.mjs|ci-paths\.mjs)",
         RegexOptions.Compiled);
 
     /// <summary>The gate commands of a shell script, in the order it runs them.</summary>

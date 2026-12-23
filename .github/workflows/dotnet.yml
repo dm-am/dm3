@@ -209,11 +209,12 @@ jobs:
         working-directory: src/DM.Web.Client
     steps:
     - uses: actions/checkout@v7
-    # Bun installs the packages and runs the scripts, Node runs the tools. Both at the exact
-    # patch, not the major: a floating version changes the tools of the run with no commit. The
-    # versions live in package.json (engines and packageManager), here and in
-    # src/DM.Web.Client/Dockerfile; FrontendToolchainShould holds the three equal. setup-bun
-    # caches the program alone, so the packages have a cache of their own, by the lock file.
+    # Bun installs the packages and runs the tools, Node is what the switch in bunfig.toml puts
+    # them back on. Both at the exact patch, not the major: a floating version changes the tools
+    # of the run with no commit. The versions live in package.json (engines and packageManager),
+    # here and in src/DM.Web.Client/Dockerfile; FrontendToolchainShould holds the three equal.
+    # setup-bun caches the program alone, so the packages have a cache of their own, by the lock
+    # file.
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
@@ -231,13 +232,11 @@ jobs:
       run: bun run lint:ci
     - run: bun run type-check
     # The TypeScript of the frame stand, on the client's tools and lint config: the client run
-    # does not reach outside its folder, so these run from the root.
+    # does not reach outside its folder, so the stand has scripts of its own.
     - name: Frame stand types
-      working-directory: .
-      run: src/DM.Web.Client/node_modules/.bin/vue-tsc --noEmit -p scripts/visual/tsconfig.json
+      run: bun run stand:type-check
     - name: Frame stand lint
-      working-directory: .
-      run: src/DM.Web.Client/node_modules/.bin/eslint --config src/DM.Web.Client/eslint.config.js --max-warnings 0 "scripts/visual/**/*.ts"
+      run: bun run stand:lint
     - run: bun run build
     - run: bun run test:coverage
     - name: Upload frontend coverage
@@ -356,7 +355,7 @@ jobs:
     # request count to re-verify the same assertions. Cross-browser belongs on a schedule.
     - name: Install Chromium
       working-directory: src/DM.Web.Client
-      run: bunx playwright install --with-deps chromium
+      run: bun run playwright install --with-deps chromium
 
     # playwright.config.ts builds the bundle and serves it with vite preview on port 5174,
     # which is not an allowed origin under Production, so the overlay above adds it. The share

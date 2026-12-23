@@ -175,13 +175,13 @@ if wants frontend; then
 fi
 
 # The TypeScript of the frame stand, on the client's tools and lint config: the client run
-# does not reach outside its folder, so these run from the root.
+# does not reach outside its folder, so the stand has scripts of its own.
 if wants frontend; then
   say "Стенд кадров: типы"
-  (cd "$ROOT" && src/DM.Web.Client/node_modules/.bin/vue-tsc --noEmit -p scripts/visual/tsconfig.json)
+  (cd "$CLIENT" && bun run stand:type-check)
 
   say "Стенд кадров: линт и формат"
-  (cd "$ROOT" && src/DM.Web.Client/node_modules/.bin/eslint --config src/DM.Web.Client/eslint.config.js --max-warnings 0 "scripts/visual/**/*.ts")
+  (cd "$CLIENT" && bun run stand:lint)
 fi
 
 # The docs job: architecture tests alone. The map calls it only when build is not needed,
@@ -241,7 +241,7 @@ fi
 
 # The client unit tests read documents (file names in comments are checked against the tree,
 # BBCODE_RENDERING/grammar.md and UI_STANDARDS.md are parsed as data), so the docs job calls
-# them too. Through bun run test:coverage, not bunx vitest run: the thresholds are declared in
+# them too. Through bun run test:coverage, not bun run vitest run: the thresholds are declared in
 # coverage.thresholds (vite.config.ts) and apply only with --coverage.
 if full_requested && { wants frontend || wants docs; }; then
   say "Фронтенд: юнит-тесты"

@@ -11,8 +11,9 @@ using Xunit;
 namespace DM.Architecture.Tests;
 
 /// <remarks>
-/// Node runs the tools of the client and Bun installs its packages and starts its scripts, each at
-/// one exact patch. package.json is the source; the workflows and the Dockerfile are held to it.
+/// Bun installs the packages of the client and runs its tools, Node runs the scripts of the repository
+/// and the tools once bunfig.toml puts them back, each at one exact patch. package.json is the source;
+/// the workflows and the Dockerfile are held to it.
 /// </remarks>
 public class FrontendToolchainShould
 {
