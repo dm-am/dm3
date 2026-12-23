@@ -46,18 +46,18 @@ The rules broken most often:
 ```bash
 cd src/DM.Web.Client
 
-npm install
-npm run build        # type-check + build-only
-npm run type-check
-npx vitest related <path from src/> --run
-npm run lint:ci      # as the gates run it, plain "lint" runs with --fix and mutates
+bun install
+bun run build    # type-check + build-only
+bun run type-check
+bun run vitest related <path from src/> --run
+bun run lint:ci  # as the gates run it, plain "lint" runs with --fix and mutates
 
 # Your preview server on 5174, with the /v1 and /hubs proxies.
-# The same line .claude/launch.json runs.
-npx vite --config vite.preview.config.ts --mode preview --port 5174
+# Same line as .claude/launch.json.
+bun run vite --config vite.preview.config.ts --mode preview --port 5174
 ```
 
-`npm run dev` is left out on purpose. It binds 5173, the owner's server, pinned
+`bun run dev` is left out on purpose. It binds 5173, the owner's server, pinned
 with `strictPort`: with his server up the script dies on a busy port, with it
 down the script takes the port and his open tab is served by your build, and
 what you measure there is not a fact about his stand. The API on 5000 is his as

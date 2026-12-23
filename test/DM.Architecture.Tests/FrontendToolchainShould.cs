@@ -11,9 +11,9 @@ using Xunit;
 namespace DM.Architecture.Tests;
 
 /// <remarks>
-/// A Node release carries one npm, and `npm ci` refuses a lock file its npm would not have written,
-/// so the pin is exact to the patch. package.json is the source; the workflow and the Dockerfile
-/// are held to it.
+/// Bun installs the packages of the client and runs its tools, Node runs the scripts of the repository
+/// and the tools once bunfig.toml puts them back, each at one exact patch. package.json is the source;
+/// the workflows and the Dockerfile are held to it.
 /// </remarks>
 public class FrontendToolchainShould
 {
@@ -23,52 +23,47 @@ public class FrontendToolchainShould
     private static readonly Regex NodeImage = new(
         @"FROM\s+node:(?<version>[0-9][^\s-]*)", RegexOptions.Compiled);
 
+    private static readonly Regex BunVersion = new(
+        @"bun-version:\s*'?(?<version>[^'\s]+)'?", RegexOptions.Compiled);
+
+    private static readonly Regex BunImage = new(
+        @"FROM\s+oven/bun:(?<version>[0-9][^\s-]*)", RegexOptions.Compiled);
+
+    private static readonly Regex BunAction = new(@"uses:\s*oven-sh/setup-bun@", RegexOptions.Compiled);
+
+    private static readonly Regex ExactVersion = new(@"^[0-9]+\.[0-9]+\.[0-9]+$", RegexOptions.Compiled);
+
+    private static readonly string[] LocksOfOtherManagers =
+        ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb"];
 
     private static string ClientPath(string file) =>
         Path.Combine(RepositoryLayout.Root, "src", "DM.Web.Client", file);
 
-    [Fact]
-    public void InstallTheSameNodeEverywhereItIsInstalled()
+    private static IEnumerable<(string Where, string Text)> Workflows() => Directory
+        .EnumerateFiles(Path.Combine(RepositoryLayout.Root, ".github", "workflows"), "*.yml")
+        .Select(file => ($".github/workflows/{Path.GetFileName(file)}", File.ReadAllText(file)));
+
+    /// <summary>Holds every version the workflows and the Dockerfile install to the one package.json pins.</summary>
+    private static void HoldToThePin(string tool, string pinned, Regex inWorkflow, Regex inDockerfile)
     {
-        using var manifest = JsonDocument.Parse(File.ReadAllText(ClientPath("package.json")));
+        // A range accepts every patch of the major, so each machine runs another one.
+        ExactVersion.IsMatch(pinned).Should().BeTrue(
+            $"package.json pins {tool} to the patch, and \"{pinned}\" lets every machine pick its own");
 
-        manifest.RootElement.TryGetProperty("engines", out var engines).Should().BeTrue(
-            "package.json is the file npm reads, so it is where the version of the toolchain " +
-            "is decided; without engines nothing in this repository names one at all");
-
-        var pinned = engines.GetProperty("node").GetString()!;
-
-        // A range is what was there in spirit before: '24' accepts every patch of
-        // the major, and the patch is what carries npm.
-        pinned.Should().MatchRegex(@"^[0-9]+\.[0-9]+\.[0-9]+$",
-            "npm ships inside the Node release, so a range hands the lock file to whichever " +
-            "npm the newest patch happens to carry - see the class remarks");
-
-        var declarations = new List<(string Where, string Version)>();
-
-        foreach (var workflow in Directory.EnumerateFiles(
-                     Path.Combine(RepositoryLayout.Root, ".github", "workflows"), "*.yml"))
-        {
-            declarations.AddRange(NodeVersion
-                .Matches(File.ReadAllText(workflow))
-                .Select(match => (
-                    $".github/workflows/{Path.GetFileName(workflow)}",
-                    match.Groups["version"].Value)));
-        }
-
-        declarations.AddRange(NodeImage
-            .Matches(File.ReadAllText(ClientPath("Dockerfile")))
-            .Select(match => (
-                "src/DM.Web.Client/Dockerfile",
-                match.Groups["version"].Value)));
+        var declarations = Workflows()
+            .SelectMany(workflow => inWorkflow.Matches(workflow.Text)
+                .Select(match => (workflow.Where, Version: match.Groups["version"].Value)))
+            .Concat(inDockerfile.Matches(File.ReadAllText(ClientPath("Dockerfile")))
+                .Select(match => (Where: "src/DM.Web.Client/Dockerfile", Version: match.Groups["version"].Value)))
+            .ToList();
 
         // Each source named separately: a rule that stops matching passes in silence.
         declarations.Should().Contain(
             declaration => declaration.Where.StartsWith(".github/", StringComparison.Ordinal),
-            "the workflows install Node before they touch the lock file");
+            $"the workflows install {tool} before they touch the lock file");
         declarations.Should().Contain(
             declaration => declaration.Where.EndsWith("Dockerfile", StringComparison.Ordinal),
-            "the SPA image is built on a Node base image, and it runs npm ci too");
+            $"the SPA image takes {tool} from its official image");
 
         var divergent = declarations
             .Where(declaration => declaration.Version != pinned)
@@ -79,24 +74,83 @@ public class FrontendToolchainShould
 
         // Joined, so the message names every place that has drifted.
         string.Join("; ", divergent).Should().BeEmpty(
-            "package.json pins Node {0}, and these install another one, so the lock file is " +
-            "written by one npm and read by a different one",
-            pinned);
+            $"package.json pins {tool} {pinned}, and these install another one, so what passed on " +
+            "one machine was checked by other tools on the next");
     }
 
-    // Without engines.npm npm reports nothing when the machine drifts; its value cannot be derived
-    // here.
     [Fact]
-    public void NameTheNpmThatComesWithThatNode()
+    public void InstallTheSameNodeEverywhereItIsInstalled()
     {
         using var manifest = JsonDocument.Parse(File.ReadAllText(ClientPath("package.json")));
 
-        var engines = manifest.RootElement.GetProperty("engines");
-        engines.TryGetProperty("npm", out var npm).Should().BeTrue(
-            "the npm is the half of the toolchain that reads package-lock.json, and a machine " +
-            "that quietly runs another one is what put three jobs in the red");
+        manifest.RootElement.TryGetProperty("engines", out var engines).Should().BeTrue(
+            "package.json is where the version of the toolchain is decided; without engines " +
+            "nothing in this repository names a Node at all");
 
-        npm.GetString().Should().MatchRegex(@"^[0-9]+\.[0-9]+\.[0-9]+$",
-            "a range here accepts the very drift the pin exists against");
+        HoldToThePin("Node", engines.GetProperty("node").GetString()!, NodeVersion, NodeImage);
     }
+
+    [Fact]
+    public void InstallTheSameBunEverywhereItIsInstalled()
+    {
+        using var manifest = JsonDocument.Parse(File.ReadAllText(ClientPath("package.json")));
+
+        manifest.RootElement.TryGetProperty("packageManager", out var manager).Should().BeTrue(
+            "packageManager is the one field that names the Bun that reads bun.lock");
+
+        const string prefix = "bun@";
+        var named = manager.GetString()!;
+        named.Should().StartWith(prefix, "Bun installs the packages of the client");
+
+        HoldToThePin("Bun", named[prefix.Length..], BunVersion, BunImage);
+
+        // Without the input the action looks for a package.json in the root, finds none and
+        // installs the latest release.
+        var unpinned = Workflows()
+            .Where(workflow => BunAction.Count(workflow.Text) != BunVersion.Count(workflow.Text))
+            .Select(workflow => workflow.Where);
+
+        string.Join("; ", unpinned).Should().BeEmpty("every step that installs Bun names its version");
+    }
+
+    /// <remarks>
+    /// `bun ci` fails on a lock file that disagrees with package.json, and with no lock file at all
+    /// it installs whatever the registry holds and exits with 0, so that the file is there is held here.
+    /// </remarks>
+    [Fact]
+    public void LockThePackagesInOneFile()
+    {
+        File.Exists(ClientPath("bun.lock")).Should().BeTrue(
+            "without it every install picks its own versions, and bun ci does not complain");
+
+        string.Join("; ", LocksOfOtherManagers.Where(file => File.Exists(ClientPath(file)))).Should().BeEmpty(
+            "a second lock file names versions nothing installs");
+    }
+
+    /// <remarks>
+    /// `bun ci` lets a package moved from one group to the other pass, and `bun audit --omit=dev` takes the
+    /// groups from the lock file: a package moved to production by hand would never be audited.
+    /// </remarks>
+    [Theory]
+    [InlineData("dependencies")]
+    [InlineData("devDependencies")]
+    [InlineData("overrides")]
+    public void NameInTheLockFileWhatPackageJsonNames(string group)
+    {
+        using var manifest = JsonDocument.Parse(File.ReadAllText(ClientPath("package.json")));
+        // bun.lock is JSON with trailing commas.
+        using var lockFile = JsonDocument.Parse(
+            File.ReadAllText(ClientPath("bun.lock")), new JsonDocumentOptions { AllowTrailingCommas = true });
+        var locked = group == "overrides"
+            ? lockFile.RootElement
+            : lockFile.RootElement.GetProperty("workspaces").GetProperty(string.Empty);
+
+        Ranges(locked, group).Should().BeEquivalentTo(Ranges(manifest.RootElement, group),
+            "bun install writes both files, and an edit by hand of one of them leaves the other behind");
+    }
+
+    private static Dictionary<string, string?> Ranges(JsonElement source, string group) =>
+        source.TryGetProperty(group, out var ranges)
+            ? ranges.EnumerateObject().ToDictionary(range => range.Name, range => range.Value.GetString())
+            : [];
 }

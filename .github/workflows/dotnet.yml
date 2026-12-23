@@ -161,10 +161,15 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
-        cache: 'npm'
-        cache-dependency-path: src/DM.Web.Client/package-lock.json
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.5.0'
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('src/DM.Web.Client/bun.lock') }}
     - name: Install client packages
-      run: npm ci
+      run: bun ci
       working-directory: src/DM.Web.Client
     - name: Test
       run: dotnet test --no-build -c Release --verbosity normal --report-xunit-trx --results-directory TestResults --coverage --coverage-output-format cobertura
@@ -204,31 +209,36 @@ jobs:
         working-directory: src/DM.Web.Client
     steps:
     - uses: actions/checkout@v7
-    # The exact patch, not the major: npm ships inside the Node tarball and decides which npm
-    # reads package-lock.json, and a floating '24' made `npm ci` reject a lock file written
-    # by 24.13.0. The version lives in package.json (engines), here and in
-    # src/DM.Web.Client/Dockerfile; FrontendToolchainShould holds the three equal.
+    # Bun installs the packages and runs the tools, Node is what the switch in bunfig.toml puts
+    # them back on. Both at the exact patch, not the major: a floating version changes the tools
+    # of the run with no commit. The versions live in package.json (engines and packageManager),
+    # here and in src/DM.Web.Client/Dockerfile; FrontendToolchainShould holds the three equal.
+    # setup-bun caches the program alone, so the packages have a cache of their own, by the lock
+    # file.
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
-        cache: 'npm'
-        cache-dependency-path: src/DM.Web.Client/package-lock.json
-    - run: npm ci
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.5.0'
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('src/DM.Web.Client/bun.lock') }}
+    - run: bun ci
     - name: Dead code
-      run: npm run knip
+      run: bun run knip
     - name: Lint
-      run: npm run lint:ci
-    - run: npm run type-check
+      run: bun run lint:ci
+    - run: bun run type-check
     # The TypeScript of the frame stand, on the client's tools and lint config: the client run
-    # does not reach outside its folder, so these run from the root.
+    # does not reach outside its folder, so the stand has scripts of its own.
     - name: Frame stand types
-      working-directory: .
-      run: src/DM.Web.Client/node_modules/.bin/vue-tsc --noEmit -p scripts/visual/tsconfig.json
+      run: bun run stand:type-check
     - name: Frame stand lint
-      working-directory: .
-      run: src/DM.Web.Client/node_modules/.bin/eslint --config src/DM.Web.Client/eslint.config.js --max-warnings 0 "scripts/visual/**/*.ts"
-    - run: npm run build
-    - run: npm run test:coverage
+      run: bun run stand:lint
+    - run: bun run build
+    - run: bun run test:coverage
     - name: Upload frontend coverage
       uses: actions/upload-artifact@v7
       if: always()
@@ -269,8 +279,13 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
-        cache: 'npm'
-        cache-dependency-path: src/DM.Web.Client/package-lock.json
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.5.0'
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('src/DM.Web.Client/bun.lock') }}
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
@@ -334,13 +349,13 @@ jobs:
 
     - name: Install dependencies
       working-directory: src/DM.Web.Client
-      run: npm ci
+      run: bun ci
 
     # Chromium only: the other projects of the config would multiply the wall clock and the
     # request count to re-verify the same assertions. Cross-browser belongs on a schedule.
     - name: Install Chromium
       working-directory: src/DM.Web.Client
-      run: npx playwright install --with-deps chromium
+      run: bun run playwright install --with-deps chromium
 
     # playwright.config.ts builds the bundle and serves it with vite preview on port 5174,
     # which is not an allowed origin under Production, so the overlay above adds it. The share
@@ -348,7 +363,7 @@ jobs:
     # runs fullyParallel, so shares are cut by test and not by spec file.
     - name: Run the suite
       working-directory: src/DM.Web.Client
-      run: npm run test:e2e:fast -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      run: bun run test:e2e:fast -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
     # retries: 2 in CI hides a test that failed twice and passed on the third, unless the
     # count and the names go on the run page itself. The reporter is declared in
@@ -423,12 +438,21 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
-        cache: 'npm'
-        cache-dependency-path: src/DM.Web.Client/package-lock.json
-    # --omit=dev: an advisory in vite, eslint or playwright is for dependabot to raise as a
-    # PR, not a reason to block every push.
-    - name: npm audit (production dependencies)
-      run: cd src/DM.Web.Client && npm ci && npm audit --omit=dev --audit-level=high
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.5.0'
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('src/DM.Web.Client/bun.lock') }}
+    # --omit=dev: an advisory in vite, eslint or playwright is no reason to block every push.
+    - name: Client vulnerable packages (production dependencies)
+      run: cd src/DM.Web.Client && bun ci && bun audit --omit=dev --audit-level=high
+    # The tools are asked about once a week: GitHub does not name bun.lock among the lock files
+    # its alerts read, so an advisory in one of them would reach nobody.
+    - name: Client vulnerable packages (every dependency, weekly)
+      if: github.event_name == 'schedule'
+      run: cd src/DM.Web.Client && bun audit --audit-level=high
 
   # CodeQL and the ZAP scan, in this graph so that publishing waits for them. Called on every
   # run; each of its jobs carries its own condition from the map, so a scan the change does
@@ -463,16 +487,21 @@ jobs:
     - uses: actions/setup-node@v7
       with:
         node-version: '24.22.2'
-        cache: 'npm'
-        cache-dependency-path: src/DM.Web.Client/package-lock.json
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.5.0'
+    - uses: actions/cache@v6
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('src/DM.Web.Client/bun.lock') }}
     - name: Install client packages
-      run: npm ci
+      run: bun ci
       working-directory: src/DM.Web.Client
     - name: Architecture tests
       run: dotnet test --project test/DM.Architecture.Tests -c Release --verbosity normal
     - name: Client unit tests
       if: needs.changes.outputs.frontend != 'true'
-      run: npm run test:coverage
+      run: bun run test:coverage
       working-directory: src/DM.Web.Client
 
   publish:

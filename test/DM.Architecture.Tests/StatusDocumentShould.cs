@@ -27,7 +27,7 @@ public class StatusDocumentShould
         var (exitCode, output, error) = RepositoryFiles.Run("node", $"{Script} --check", timeout: Timeout);
 
         exitCode.Should().NotBe(NoCompiler,
-            $"{Script} разбирает код компилятором клиента: выполни npm ci в src/DM.Web.Client{Environment.NewLine}" +
+            $"{Script} разбирает код компилятором клиента: выполни bun ci в src/DM.Web.Client{Environment.NewLine}" +
             error);
 
         var diff = string.Join(

@@ -10,7 +10,7 @@ powershell -File .\scripts\dm.ps1 start    # Docker и API
 powershell -File .\scripts\dm.ps1 seed     # Тестовые данные
 
 # Клиент отдельно
-cd src/DM.Web.Client && npm install && npm run dev
+cd src/DM.Web.Client && bun install && bun run dev
 
 # Гейты CI перед пушем, один раз на клон
 git config core.hooksPath scripts/hooks

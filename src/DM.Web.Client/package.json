@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "bun@1.5.0",
   "engines": {
-    "node": "24.22.2",
-    "npm": "11.19.1"
+    "node": "24.22.2"
   },
   "scripts": {
     "dev": "vite",
@@ -20,8 +20,10 @@
     "test:e2e:debug": "playwright test --debug",
     "build-only": "vite build",
     "type-check": "vue-tsc --noEmit -p tsconfig.app.json --composite false && vue-tsc --noEmit -p tsconfig.vitest.json --composite false && vue-tsc --noEmit -p tsconfig.e2e.json --composite false && vue-tsc --noEmit -p tsconfig.config.json --composite false",
+    "stand:type-check": "vue-tsc --noEmit -p ../../scripts/visual/tsconfig.json",
     "lint": "eslint . --fix",
     "lint:ci": "eslint . --max-warnings 0 --format ./lint-formatter.mjs",
+    "stand:lint": "cd ../.. && eslint --config src/DM.Web.Client/eslint.config.js --max-warnings 0 \"scripts/visual/**/*.ts\"",
     "knip": "knip --no-progress"
   },
   "dependencies": {

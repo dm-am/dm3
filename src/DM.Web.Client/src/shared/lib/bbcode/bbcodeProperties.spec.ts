@@ -228,25 +228,38 @@ describe("generated texts", () => {
   );
 });
 
+/** How many times longer the long text is than the short one. */
+const SPAN = 16;
+
+/** Between the 1 of a linear reader and the SPAN of a square one. */
+const GROWTH_LIMIT = Math.sqrt(SPAN);
+
 /**
- * The steepest step in cost across three sizes four times apart: about 4 for
- * linear, 16 for a square; best of rounds, sizes in turn, as BbParserCostShould.
+ * What a character costs in a text SPAN times longer, over its cost in the
+ * short one: about 1 for a linear reader, SPAN for a square one. Every timing
+ * reads the same number of characters, the short text SPAN times over: they
+ * last alike, so a busy machine adds to each the same share, where the longer
+ * of two unequal ones would take more of it in every round. Best of rounds,
+ * lengths in turn, as BbParserCostShould.
  */
-function steepestStep(work: (text: string) => void, texts: string[]): number {
-  const best = texts.map(() => Number.POSITIVE_INFINITY);
-  texts.forEach((text) => work(text));
-  for (let round = 0; round < 5; round++) {
-    texts.forEach((text, size) => {
-      const start = performance.now();
-      for (let repetition = 0; repetition < 3; repetition++) work(text);
-      best[size] = Math.min(best[size], performance.now() - start);
-    });
+function growthPerCharacter(
+  work: (text: string) => void,
+  short: string,
+): number {
+  const long = short.repeat(SPAN);
+  const time = (text: string, repetitions: number): number => {
+    const start = performance.now();
+    for (let repetition = 0; repetition < repetitions; repetition++) work(text);
+    return performance.now() - start;
+  };
+  time(long, 1);
+  let bestShort = Number.POSITIVE_INFINITY;
+  let bestLong = Number.POSITIVE_INFINITY;
+  for (let round = 0; round < 10; round++) {
+    bestShort = Math.min(bestShort, time(short, SPAN));
+    bestLong = Math.min(bestLong, time(long, 1));
   }
-  let steepest = 0;
-  for (let size = 1; size < best.length; size++) {
-    steepest = Math.max(steepest, best[size] / Math.max(best[size - 1], 0.01));
-  }
-  return steepest;
+  return bestLong / bestShort;
 }
 
 describe("the cost of reading", () => {
@@ -271,19 +284,20 @@ describe("the cost of reading", () => {
     }
     expect(chunks).toHaveLength(2);
     for (const chunk of chunks) {
-      const times = Math.max(1, Math.floor(6000 / chunk.length));
-      const texts = [times, times * 4, times * 16].map((n) => chunk.repeat(n));
-      const step = steepestStep((text) => {
-        validateBBCode(text, "post");
-        bbcodeToHtml(text, { context: "post" });
-      }, texts);
+      const growth = growthPerCharacter(
+        (text) => {
+          validateBBCode(text, "post");
+          bbcodeToHtml(text, { context: "post" });
+        },
+        chunk.repeat(Math.max(1, Math.floor(6000 / chunk.length))),
+      );
       expect(
-        step,
+        growth,
         `the cost of ${literal(chunk)} written out again and again`,
-      ).toBeLessThan(8);
+      ).toBeLessThan(GROWTH_LIMIT);
     }
-    // Five timed rounds over texts of up to a hundred kilobytes: seconds alone,
+    // Ten timed rounds over texts of up to a hundred kilobytes: seconds alone,
     // past the 15s default under a coverage run that saturates every core. The
-    // ceiling bounds how long it may take, the ratio above is the check.
+    // ceiling bounds how long it may take, the growth above is the check.
   }, 120_000);
 });

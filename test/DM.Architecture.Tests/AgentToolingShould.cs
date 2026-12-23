@@ -14,7 +14,7 @@ namespace DM.Architecture.Tests;
 /// Nothing an agent is handed starts a server on the port the owner has open.
 /// </summary>
 /// <remarks>
-/// The port and the npm scripts are read out of their configs, so a move keeps the rule pointed right.
+/// The port and the package scripts are read out of their configs, so a move keeps the rule pointed right.
 /// Only fenced blocks are searched: a brief may name in prose the command it forbids.
 /// </remarks>
 public partial class AgentToolingShould
@@ -54,6 +54,21 @@ public partial class AgentToolingShould
             .ToArray();
     }
 
+    // Bun runs a script without "run" too and takes flags of its own before the name; npm comes
+    // with Node, so its spelling stays a way to the same script.
+    private static bool RunsScript(string line, string script) => Regex.IsMatch(
+        line, @"\b(?:npm|bun)(?:\s+--?[\w=-]+)*(?:\s+run)?(?:\s+--?[\w=-]+)*\s+" + Regex.Escape(script) + @"(?![\w:-])");
+
+    [Theory]
+    [InlineData("bun run dev", true)]
+    [InlineData("bun dev", true)]
+    [InlineData("bun run --bun dev", true)]
+    [InlineData("npm run dev", true)]
+    [InlineData("bun run build", false)]
+    [InlineData("bun run vite --config vite.preview.config.ts", false)]
+    public void RecogniseAScriptHoweverItIsRun(string line, bool runs) =>
+        RunsScript(line, "dev").Should().Be(runs);
+
     private static string[] Briefs() =>
         Directory.GetFiles(Path.Combine(RepositoryLayout.Root, ".claude", "agents"), "*.md");
 
@@ -89,8 +104,7 @@ public partial class AgentToolingShould
             .SelectMany(FencedLines)
             .Where(command =>
                 command.Line.Contains(port, StringComparison.Ordinal) ||
-                scripts.Any(script =>
-                    command.Line.Contains($"npm run {script}", StringComparison.Ordinal)))
+                scripts.Any(script => RunsScript(command.Line, script)))
             .Select(command => $"{command.Brief}: {command.Line.Trim()}")
             .OrderBy(offender => offender, StringComparer.Ordinal)
             .ToArray();
@@ -179,9 +193,9 @@ public partial class AgentToolingShould
     {
         var code = ShellLines(Path.Combine(RepositoryLayout.Root, "scripts", script)).ToList();
 
-        var suite = code.FindIndex(line => line.Contains("npm run test:e2e:fast", StringComparison.Ordinal));
+        var suite = code.FindIndex(line => line.Contains("bun run test:e2e:fast", StringComparison.Ordinal));
         var check = code.FindIndex(line => line.Contains("check-e2e-stand.sh", StringComparison.Ordinal));
-        var firstCostlyGate = code.FindIndex(line => line.Contains("npm ci --dry-run", StringComparison.Ordinal));
+        var firstCostlyGate = code.FindIndex(line => line.Contains("bun ci --dry-run", StringComparison.Ordinal));
 
         suite.Should().BeGreaterThan(-1, $"scripts/{script} runs the end-to-end suite");
         firstCostlyGate.Should().BeGreaterThan(-1, $"scripts/{script} opens the gates of the branch with the lock file");

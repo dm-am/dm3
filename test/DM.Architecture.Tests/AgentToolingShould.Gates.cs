@@ -20,12 +20,11 @@ public partial class AgentToolingShould
     /// How a gate looks written down, in a shell script or in a workflow step.
     /// </summary>
     /// <remarks>
-    /// Digits belong in an npm script name ("test:e2e:fast"), and `npm ci` stops after its flags:
-    /// dependency-scan writes `npm ci &amp;&amp; npm audit ...` in one step. The client's own vue-tsc
-    /// and eslint, called by path, check the frame stand in scripts/visual, out of reach of the npm scripts.
+    /// Digits belong in a package script name ("test:e2e:fast"), and `bun ci` stops after its flags:
+    /// dependency-scan writes `bun ci &amp;&amp; bun audit ...` in one step.
     /// </remarks>
     private static readonly Regex GateSyntax = new(
-        @"(npm run [a-z0-9:-]+|npm ci\b(?: --[a-z-]+)*|npm audit [^\r\n)]+|dotnet (?:format|build|test)[^\r\n)]*|check-vulnerable-packages\.sh|check-coverage\.sh|check-shell-scripts\.sh|check-compose-topology\.sh|check-nginx-configuration\.sh|check-server-installer\.sh|check-release-entry\.sh|check-rollout\.sh|check-monitoring\.sh|check-release\.sh|check-attestation\.sh|block-dangerous-git\.test\.js|block-new-migrations\.test\.js|lint-edited-file\.test\.js|block-in-subagents\.test\.js|lint-agent-files\.test\.js|lint-size-hint\.test\.js|block-stray-files\.test\.js|remind-after-merge\.test\.js|compare-code\.test\.mjs|ci-paths\.test\.mjs|weakened-checks\.test\.mjs|ci-paths\.mjs|node_modules/\.bin/(?:vue-tsc|eslint) [^\r\n)]+)",
+        @"(bun run [a-z0-9:-]+|bun ci\b(?: --[a-z-]+)*|bun audit [^\r\n)]+|dotnet (?:format|build|test)[^\r\n)]*|check-vulnerable-packages\.sh|check-coverage\.sh|check-shell-scripts\.sh|check-compose-topology\.sh|check-nginx-configuration\.sh|check-server-installer\.sh|check-release-entry\.sh|check-rollout\.sh|check-monitoring\.sh|check-release\.sh|check-attestation\.sh|block-dangerous-git\.test\.js|block-new-migrations\.test\.js|lint-edited-file\.test\.js|block-in-subagents\.test\.js|lint-agent-files\.test\.js|lint-size-hint\.test\.js|block-stray-files\.test\.js|remind-after-merge\.test\.js|compare-code\.test\.mjs|ci-paths\.test\.mjs|weakened-checks\.test\.mjs|ci-paths\.mjs)",
         RegexOptions.Compiled);
 
     /// <summary>The gate commands of a shell script, in the order it runs them.</summary>
@@ -83,7 +82,7 @@ public partial class AgentToolingShould
         "block-stray-files.test.js",
         "remind-after-merge.test.js",
         "compare-code.test.mjs",
-        "npm run test:conventions",
+        "bun run test:conventions",
     };
 
     /// <summary>
@@ -101,6 +100,11 @@ public partial class AgentToolingShould
             ["actions/setup-node"] =
                 "installs a Node that is already installed here, and that the two name one " +
                 "version is FrontendToolchainShould.InstallTheSameNodeEverywhereItIsInstalled",
+            ["oven-sh/setup-bun"] =
+                "installs a Bun that is already installed here, and that the two name one " +
+                "version is FrontendToolchainShould.InstallTheSameBunEverywhereItIsInstalled",
+            ["actions/cache"] =
+                "keeps the downloaded packages between runs; this machine keeps its own cache",
             ["actions/upload-artifact"] =
                 "carries a file onto the run page because the machine that wrote it is about " +
                 "to be destroyed; here the file stays on disk",
@@ -159,8 +163,10 @@ public partial class AgentToolingShould
                 "warms the API up again on the database the step before it seeded; the stand " +
                 "here starts the API after the seed, so its warmup reads seeded data already",
             ["Install dependencies"] =
-                "npm ci into an empty checkout; a clone has node_modules, and that the lock " +
+                "bun ci into an empty checkout; a clone has node_modules, and that the lock " +
                 "file still describes them is the gate the local set runs instead",
+            ["Client vulnerable packages (every dependency, weekly)"] =
+                "an advisory in a build tool is looked for once a week on dev and stops no push",
             ["Install Chromium"] =
                 "downloads a browser",
             ["Flaky tests of this run"] =
@@ -354,7 +360,7 @@ public partial class AgentToolingShould
     {
         var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-        if (command.StartsWith("npm run ", StringComparison.Ordinal))
+        if (command.StartsWith("bun run ", StringComparison.Ordinal))
         {
             return string.Join(' ', words.Take(3));
         }
@@ -366,7 +372,7 @@ public partial class AgentToolingShould
                 : "dotnet test";
         }
 
-        if (words.Length >= 2 && (words[0] == "dotnet" || words[0] == "npm"))
+        if (words.Length >= 2 && (words[0] == "dotnet" || words[0] == "bun"))
         {
             return $"{words[0]} {words[1]}";
         }

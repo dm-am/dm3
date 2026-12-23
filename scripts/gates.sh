@@ -113,7 +113,6 @@ ci_script_tests() {
 }
 
 in_client() { (cd "$CLIENT" && "$@"); }
-in_root() { (cd "$ROOT" && "$@"); }
 
 # Solution tests and coverage in one run, as CI gets them: the cobertura reports go to
 # --results-directory and the next step reads them. The directory is emptied first, since a
@@ -137,22 +136,22 @@ if full_requested; then
   step e2e "e2e: стенд" bash "$ROOT/scripts/check-e2e-stand.sh"
 fi
 # --dry-run installs nothing: the gates below run on the node_modules in place, and a
-# package-lock.json out of sync with package.json is exactly what they do not see.
-step frontend "Фронтенд: синхронность lock-файла" in_client npm ci --dry-run
+# bun.lock out of sync with package.json is exactly what they do not see.
+step frontend "Фронтенд: синхронность lock-файла" in_client bun ci --dry-run
 # Code comparison test: both sides of the comment comparison and the command itself, on
 # copies of real files. A broken lexer would say "same code" about any change. The lexers
 # come from the client's node_modules, hence after the lock file.
 step frontend "Стенд кадров: тест сравнения кода" node "$ROOT/scripts/visual/compare-code.test.mjs"
 # Gates in src/gates are tree rules that read sources as text. Dead client code is knip's;
 # the format is checked by lint (prettier/prettier and --max-warnings 0).
-step "frontend docs" "Фронтенд: гейты в src/gates" in_client npm run test:conventions
-step frontend "Фронтенд: мертвый код (knip)" in_client npm run knip
-step frontend "Фронтенд: линт и формат" in_client npm run lint:ci
-step frontend "Фронтенд: типы" in_client npm run type-check
+step "frontend docs" "Фронтенд: гейты в src/gates" in_client bun run test:conventions
+step frontend "Фронтенд: мертвый код (knip)" in_client bun run knip
+step frontend "Фронтенд: линт и формат" in_client bun run lint:ci
+step frontend "Фронтенд: типы" in_client bun run type-check
 # The TypeScript of the frame stand, on the client's tools and lint config: the client run
-# does not reach outside its folder, so these run from the root.
-step frontend "Стенд кадров: типы" in_root src/DM.Web.Client/node_modules/.bin/vue-tsc --noEmit -p scripts/visual/tsconfig.json
-step frontend "Стенд кадров: линт и формат" in_root src/DM.Web.Client/node_modules/.bin/eslint --config src/DM.Web.Client/eslint.config.js --max-warnings 0 "scripts/visual/**/*.ts"
+# does not reach outside its folder, so the stand has scripts of its own.
+step frontend "Стенд кадров: типы" in_client bun run stand:type-check
+step frontend "Стенд кадров: линт и формат" in_client bun run stand:lint
 # The docs job: architecture tests alone. The map calls it only when build is not needed,
 # and build runs the same tests below.
 step docs "Документы: архитектурные тесты Release" dotnet test --project "$ROOT/test/DM.Architecture.Tests" -c Release
@@ -171,16 +170,16 @@ if full_requested; then
   step compose-topology "Развертывание: мониторинг" bash "$ROOT/scripts/deployment/check-monitoring.sh"
   step compose-topology "Развертывание: команда выпуска" bash "$ROOT/scripts/release/check-release.sh"
   step compose-topology "Развертывание: проверка аттестаций" bash "$ROOT/scripts/deployment/check-attestation.sh"
-  step "frontend docs" "Фронтенд: юнит-тесты с покрытием" in_client npm run test:coverage
-  step frontend "Фронтенд: сборка" in_client npm run build
-  step dependency-scan "Зависимости: пакеты npm" in_client npm audit --omit=dev --audit-level=high
+  step "frontend docs" "Фронтенд: юнит-тесты с покрытием" in_client bun run test:coverage
+  step frontend "Фронтенд: сборка" in_client bun run build
+  step dependency-scan "Зависимости: пакеты клиента" in_client bun audit --omit=dev --audit-level=high
   step dependency-scan "Зависимости: пакеты .NET" bash "$ROOT/scripts/check-vulnerable-packages.sh"
   step build "Бэкенд: тесты Release" backend_tests
   step build "Бэкенд: покрытие" bash "$ROOT/scripts/check-coverage.sh"
   # Opening the HTML report is forbidden: after a failure Playwright opens it when it sees a
   # terminal, and the run would sit on the report server until Ctrl+C. CI=1 and the global
   # timeout are the settings of the e2e job, as in the hook.
-  step e2e "e2e: набор на одном профиле" in_client env CI=1 PLAYWRIGHT_HTML_OPEN=never npm run test:e2e:fast -- --global-timeout=1800000
+  step e2e "e2e: набор на одном профиле" in_client env CI=1 PLAYWRIGHT_HTML_OPEN=never bun run test:e2e:fast -- --global-timeout=1800000
   say "Все нужные гейты зеленые"
 else
   say "Гейты ветки зеленые. Юнит-тесты клиента, тесты решения, покрытие, e2e и docker гонит CI на PR, здесь они идут с DM_GATES_FULL=1 или по имени шага"

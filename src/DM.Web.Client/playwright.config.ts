@@ -58,7 +58,7 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: `npm run build && npm run preview -- --port ${PREVIEW_PORT} --strictPort`,
+          command: `bun run build && bun run preview -- --port ${PREVIEW_PORT} --strictPort`,
           url: baseURL,
           reuseExistingServer: false,
           timeout: 300_000,

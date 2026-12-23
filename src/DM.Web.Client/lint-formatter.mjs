@@ -5,7 +5,7 @@
  * passed, and the quick way under a limit, a split by line count, leaves two
  * halves nobody can name.
  *
- * Used by `npm run lint:ci` and by the agent hooks in .claude/hooks, as
+ * Used by `bun run lint:ci` and by the agent hooks in .claude/hooks, as
  * `--format ./lint-formatter.mjs`.
  */
 import { createRequire } from "node:module";

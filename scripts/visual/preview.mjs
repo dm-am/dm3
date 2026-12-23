@@ -39,7 +39,7 @@ async function waitFor(url, timeoutMs) {
 }
 
 // A build of this working tree into a directory of its own: dist/ belongs to
-// whoever ran "npm run build" last, and the owner's dev server is not a build.
+// whoever ran "bun run build" last, and the owner's dev server is not a build.
 export function buildClient(tree) {
   const client = join(tree, "src", "DM.Web.Client");
   run(

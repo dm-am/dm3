@@ -17,7 +17,7 @@ namespace DM.Architecture.Tests;
 public class DocumentedTestTiersShould
 {
     private static readonly string[] Wrappers =
-        ["npx", "npm", "run", "run-p", "run-s", "cross-env"];
+        ["bunx", "bun", "run", "run-p", "run-s", "cross-env"];
 
     // The xunit.v3 suffix is dropped: the guide names the runner, not the package id.
     private static readonly Regex TestFramework = new(
@@ -38,7 +38,7 @@ public class DocumentedTestTiersShould
             Path.Combine(root.FullName, "src", "DM.Web.Client", "package.json")));
 
         manifest.RootElement.TryGetProperty("scripts", out var scripts)
-            .Should().BeTrue("the client declares its commands as npm scripts");
+            .Should().BeTrue("the client declares its commands as package scripts");
 
         foreach (var script in scripts.EnumerateObject()
                      .Where(script => script.Name.StartsWith("test", StringComparison.Ordinal)))

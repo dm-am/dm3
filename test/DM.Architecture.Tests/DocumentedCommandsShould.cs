@@ -18,7 +18,7 @@ namespace DM.Architecture.Tests;
 /// <remarks>
 /// A block of shell is pasted, not read. Shell blocks are read line by line, cut into commands at
 /// unquoted separators, with "cd" followed; the program, the script, the dm.ps1 and dm.sh command
-/// and the npm script are checked against the tree.
+/// and the package script or the tool Bun runs are checked against the tree.
 /// </remarks>
 public class DocumentedCommandsShould
 {
@@ -32,7 +32,7 @@ public class DocumentedCommandsShould
     /// </summary>
     private static readonly string[] KnownPrograms =
     [
-        "git", "docker", "dotnet", "npm", "npx", "node", "bash", "sh", "powershell", "pwsh", "curl",
+        "git", "docker", "dotnet", "bun", "npx", "node", "bash", "sh", "powershell", "pwsh", "curl",
         "cd", "export", "source", ".", "cp", "systemctl", "certbot", "jq",
     ];
 
@@ -82,9 +82,11 @@ public class DocumentedCommandsShould
     [InlineData("bash scripts/no-such-script.sh", false)]
     [InlineData("cd docker\nbash scripts/init-env.sh local", true)]
     [InlineData("cd /opt/dm3/docker && . scripts/_env.sh", true)]
-    [InlineData("cd src/DM.Web.Client && npm install && npm run build", true)]
-    [InlineData("cd src/DM.Web.Client\nnpm run no-such-script", false)]
-    [InlineData("cd docker\ncd src/DM.Web.Client && npm run dev", false)]
+    [InlineData("cd src/DM.Web.Client && bun install && bun run build", true)]
+    [InlineData("cd src/DM.Web.Client\nbun run no-such-script", false)]
+    [InlineData("cd src/DM.Web.Client\nbun run vitest related <path> --run", true)]
+    [InlineData("cd src/DM.Web.Client\nbunx vitest related <path> --run", false)]
+    [InlineData("cd docker\ncd src/DM.Web.Client && bun run dev", false)]
     [InlineData("DM_REF=<tag>\ncurl -sSL https://example.org/x.sh | DM_REF=$DM_REF bash", true)]
     [InlineData("docker run --rm image \\\n  python3 -c 'a && b'", true)]
     [InlineData("python3 tool.py   # a program the guides never set up", false)]
@@ -171,6 +173,11 @@ public class DocumentedCommandsShould
             return null;
         }
 
+        if (program == "bunx")
+        {
+            return "bunx does not read the switch of bunfig.toml that picks the runtime of the tools: bun run <tool>";
+        }
+
         var pathLike = program.Contains('/') || program.Contains('\\');
         if (!pathLike && !KnownPrograms.Contains(program, StringComparer.Ordinal))
         {
@@ -183,12 +190,12 @@ public class DocumentedCommandsShould
             return CheckScript(words[scriptAt], words.ElementAtOrDefault(scriptAt + 1), folder);
         }
 
-        if (program == "npm" && words.ElementAtOrDefault(1) == "run" && words.Count > 2 && folder is not null)
+        if (program == "bun" && words.ElementAtOrDefault(1) == "run" && words.Count > 2 && folder is not null)
         {
             var manifest = Path.Combine(folder, "package.json").Replace('\\', '/').TrimStart('/');
-            return NpmScripts(manifest).Contains(words[2])
+            return PackageScripts(manifest).Contains(words[2]) || PackageTools(manifest).Contains(words[2])
                 ? null
-                : $"npm run {words[2]}: no such script in {manifest}";
+                : $"bun run {words[2]}: no such script in {manifest} and no such tool among its packages";
         }
 
         return null;
@@ -271,7 +278,7 @@ public class DocumentedCommandsShould
         return string.Join('/', result);
     }
 
-    private static IReadOnlySet<string> NpmScripts(string manifest)
+    private static IReadOnlySet<string> PackageScripts(string manifest)
     {
         var full = Path.Combine(DM.Testing.RepositoryLayout.Root, manifest);
         if (!File.Exists(full))
@@ -283,6 +290,28 @@ public class DocumentedCommandsShould
         return json.RootElement.TryGetProperty("scripts", out var scripts)
             ? scripts.EnumerateObject().Select(property => property.Name).ToHashSet(StringComparer.Ordinal)
             : new HashSet<string>();
+    }
+
+    /// <summary>The programs the packages of a manifest bring, which `bun run` starts by name.</summary>
+    private static IReadOnlySet<string> PackageTools(string manifest)
+    {
+        var full = Path.Combine(DM.Testing.RepositoryLayout.Root, Path.GetDirectoryName(manifest)!, "bun.lock");
+        if (!File.Exists(full))
+        {
+            return new HashSet<string>();
+        }
+
+        // bun.lock is JSON with trailing commas. The third item of a row holds "bin": an object by
+        // program, or one path when the program is named as the package.
+        using var json = JsonDocument.Parse(File.ReadAllText(full), new JsonDocumentOptions { AllowTrailingCommas = true });
+        return json.RootElement.GetProperty("packages").EnumerateObject()
+            .SelectMany(package => package.Value.EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.Object && item.TryGetProperty("bin", out _))
+                .Select(item => item.GetProperty("bin"))
+                .SelectMany(bin => bin.ValueKind == JsonValueKind.Object
+                    ? bin.EnumerateObject().Select(program => program.Name)
+                    : [package.Name.Split('/')[^1]]))
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     private static string WithoutComment(string line)

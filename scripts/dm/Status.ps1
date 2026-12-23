@@ -17,7 +17,7 @@ function Get-HostProcesses {
         }
     }
 
-    $processes = Get-CimInstance Win32_Process -Filter "name='node.exe' or name='dotnet.exe'" -ErrorAction SilentlyContinue
+    $processes = Get-CimInstance Win32_Process -Filter "name='node.exe' or name='bun.exe' or name='dotnet.exe'" -ErrorAction SilentlyContinue
     foreach ($process in $processes) {
         $command = $process.CommandLine
         if (-not $command) { continue }
@@ -29,6 +29,8 @@ function Get-HostProcesses {
         if ($command -match '[\\/]vitest[\\/]') { $kind = 'vitest' }
         elseif ($command -match '[\\/]vite[\\/]bin[\\/]vite\.js"?\s+build\b') { $kind = 'vite build' }
         elseif ($command -match '[\\/]vite[\\/]bin[\\/]vite\.js') { $kind = 'vite dev server' }
+        # Bun runs a tool named on its command line inside itself, so no path of vite.js is there.
+        elseif ($command -match '\brun\s+vite\s+--config\s+vite\.preview\.config\.ts') { $kind = 'vite dev server' }
         elseif ($command -match 'MSBuild\.dll') { $kind = 'msbuild node' }
         elseif ($command -match 'VBCSCompiler|Roslyn') { $kind = 'roslyn server' }
         elseif ($command -match 'testhost') { $kind = 'test host' }
@@ -36,11 +38,14 @@ function Get-HostProcesses {
 
         # Someone else's node is not this project's business: the walk is over the
         # whole machine, so the repository path is what tells them apart.
-        if (($kind -eq 'vite dev server' -or $kind -eq 'vitest') -and $command -notmatch 'dm3') { continue }
+        if (($kind -eq 'vite dev server' -or $kind -eq 'vitest') -and $command -notmatch 'dm3|vite\.preview\.config') { continue }
 
         $ports = if ($listeners.ContainsKey([int]$process.ProcessId)) {
             ($listeners[[int]$process.ProcessId] | Sort-Object) -join ', '
         } else { '' }
+
+        # With the tools on Node the same line of Bun is only the parent of the server.
+        if ($process.Name -eq 'bun.exe' -and $kind -eq 'vite dev server' -and -not $ports) { continue }
 
         # Get-CimInstance hands CreationDate over as a DateTime, so no converter is needed.
         $started = ''

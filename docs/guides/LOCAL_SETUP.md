@@ -6,7 +6,10 @@
 
 - Docker Desktop, на Windows с WSL2.
 - Git. На Windows из Git for Windows берется и bash: `dm.ps1` зовет им `docker/scripts/init-env.sh`.
-- Node.js и npm ровно тех версий, что в `engines` файла [package.json](../../src/DM.Web.Client/package.json) клиента. Версия точная, а не нижняя граница: lock-файл пишет npm, приехавшая с этой Node, и `npm ci` другой версии его отвергает. Ту же версию называют Dockerfile клиента и CI, равенство держит FrontendToolchainShould.
+- Node.js ровно той версии, что в `engines` файла [package.json](../../src/DM.Web.Client/package.json) клиента: на нем идут скрипты репозитория и хуки агента, подробнее в [STACK.md](../STACK.md#сборка-фронтенда).
+- Bun ровно той версии, что в `packageManager` того же файла: он ставит пакеты клиента и запускает его скрипты и инструменты, хук перед пушем и `scripts/gates.sh` тоже зовут его. Версии точные, а не нижняя граница: их же называют Dockerfile клиента и CI, равенство держит FrontendToolchainShould. Сам Bun о чужой версии не предупреждает, свою показывает `bun --version`. Установщики с сайта Bun берут версию параметром:
+  - Windows, в PowerShell: `iex "& {$(irm https://bun.com/install.ps1)} -Version <версия>"`
+  - macOS и Linux: `curl -fsSL https://bun.com/install | bash -s "bun-v<версия>"`
 - .NET SDK по [global.json](../../global.json) и глобальный инструмент `dotnet-ef`. Нужны только для запуска API из исходников и для миграций.
 
 ## Быстрый старт
@@ -20,7 +23,7 @@ powershell -File .\scripts\dm.ps1 help     # остальные команды
 # Linux/Mac: те же команды через ./scripts/dm.sh
 
 # Frontend, отдельно
-cd src/DM.Web.Client && npm install && npm run dev
+cd src/DM.Web.Client && bun install && bun run dev
 ```
 
 `start` сам создает `docker/.env` скриптом `docker/scripts/init-env.sh local`, почему не копией руками, сказано в [CONFIGURATION.md](../references/CONFIGURATION.md#без-значения-в-репозитории).

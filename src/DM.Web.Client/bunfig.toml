@@ -1,0 +1,16 @@
+# Bun installs the packages, runs the scripts of package.json and runs the tools themselves
+# (Vite, Vitest, ESLint, vue-tsc, knip, Playwright).
+
+[install]
+# Seconds, three days. Where Bun picks a version (bun install after an edit, bun add, bun update)
+# it takes none published later: malicious releases were pulled from the registry within hours or
+# a couple of days. A version already in bun.lock is installed as it is, so .github/dependabot.yml
+# waits the same three days.
+minimumReleaseAge = 259200
+
+# With bun = true every script and tool started by bun run gets Bun in place of the Node its
+# shebang names. The way back is this one line: bun = false puts them all on Node again. It holds
+# because every tool is called through bun run: bunx does not read this section, it takes Node
+# without --bun and Bun with it whatever is written here.
+[run]
+bun = true

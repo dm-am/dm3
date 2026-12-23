@@ -25,7 +25,7 @@ public class AgentPermissionsShould
     [
         "git", "rm", "del", "curl", "wget", "ping", "kill", "pkill", "taskkill",
         "bash", "sh", "powershell", "powershell.exe", "pwsh", "cmd", "cmd.exe",
-        "winget", "npm publish", "docker system prune",
+        "winget", "bun publish", "npm publish", "docker system prune",
     ];
 
 
