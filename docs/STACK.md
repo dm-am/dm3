@@ -124,7 +124,7 @@
 
 - `vue` 3.5.45, фреймворк SPA на Composition API. Исходники по Feature-Sliced
   Design, границы слоев держит линтер.
-- `vue-router` 5.4.0, `pinia` 4.1.0, `axios` 1.21.0, `dayjs` 1.11.23.
+- `vue-router` 5.4.0, `pinia` 4.1.0, `axios` 1.22.0, `dayjs` 1.11.23.
 - `vue-final-modal` 5.0.1, механизм окон с формой (Dialog), какие окна на нем,
   в [dialogs.md](conventions/UI_STANDARDS/dialogs.md).
   Альтернативы: свой механизм. Почему не он: библиотека дает ловушку фокуса,
