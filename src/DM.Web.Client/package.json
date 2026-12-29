@@ -51,7 +51,7 @@
     "@tiptap/extension-document": "^3.33.0",
     "@tiptap/extension-paragraph": "^3.33.0",
     "@tiptap/extension-text": "^3.33.0",
-    "@types/jsdom": "^21.1.7",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.2",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vitest/coverage-v8": "^5.1.0",
